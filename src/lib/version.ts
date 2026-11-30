@@ -1,5 +1,5 @@
 /**
- * Marqueur de version, affiché dans Profil → Vos données.
+ * Marqueur de version, affiché dans Profil → Tes données.
  * Témoin de la chaîne dépôt → déploiement → appareil.
  */
-export const BUILD_VERSION = "v49 (23/11)";
+export const BUILD_VERSION = "v50 (30/11)";
