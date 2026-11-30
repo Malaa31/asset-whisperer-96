@@ -155,29 +155,29 @@ function Patrimoine() {
         ))}
       </div>
 
-      <div className="mt-5 space-y-6">
+      <div className="mt-6 space-y-8">
         {groups.map((g) => {
           const sub = g.items.reduce((s, a) => s + Math.abs(assetValue(a)), 0);
           const share = (sub / Math.max(1, side === "actifs" ? t.actifs : t.dettes)) * 100;
           return (
             <section key={g.type} aria-labelledby={`group-${g.type}`}>
-              <div className="mb-3 flex items-center justify-between gap-3 px-1">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              {/* Titre de groupe : sans tuile d'icône, pour ne pas le confondre avec une ligne. */}
+              <div className="mb-2.5 flex items-end justify-between gap-3 px-1">
+                <div className="min-w-0">
+                  <h2
+                    id={`group-${g.type}`}
+                    className="flex items-center gap-2 text-base font-semibold text-primary"
+                  >
                     <CategoryIcon type={g.type} />
-                  </span>
-                  <div>
-                    <h2 id={`group-${g.type}`} className="text-sm font-semibold">
-                      {TYPE_LABELS[g.type]}
-                    </h2>
-                    <p className="text-[11px] text-muted-foreground">
-                      {g.items.length} ligne{g.items.length > 1 ? "s" : ""}, {rawPct(share, 0)} du total
-                    </p>
-                  </div>
+                    {TYPE_LABELS[g.type]}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {g.items.length} ligne{g.items.length > 1 ? "s" : ""}, {rawPct(share, 0)} du total
+                  </p>
                 </div>
-                <span className="num text-sm font-semibold">{eur(sub)}</span>
+                <span className="num text-base font-semibold">{eur(sub)}</span>
               </div>
-              <div className="divide-y divide-border border-y border-border">
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
                 {g.items.map((a) => (
                   <AssetRow
                     key={a.id}
@@ -338,7 +338,7 @@ function AssetRow({
   const rembourse = creditSummary?.pctRembourse ?? null;
 
   return (
-    <article className="py-3.5">
+    <article className="px-4 py-3.5">
       <button
         type="button"
         onClick={onOpen}
