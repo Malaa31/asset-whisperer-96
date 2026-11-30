@@ -47,7 +47,7 @@ export function VaultSection() {
   };
 
   return (
-    <section className="card-surface space-y-4 p-5" aria-labelledby="vault-title">
+    <section className="space-y-4 border-t border-border pt-5" aria-labelledby="vault-title">
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
           <LockKeyhole className="size-5" aria-hidden="true" />

@@ -45,7 +45,7 @@ export function PropertyDetails({
 
       {rent && (
         <div className="mt-4 border-t border-border pt-3">
-          <h4 className="text-xs font-semibold">Rentabilité <span className="font-normal text-muted-foreground">· avant impôts</span></h4>
+          <h4 className="text-xs font-semibold">Rentabilité <span className="font-normal text-muted-foreground">(avant impôts)</span></h4>
           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
             <Metric
               label="Cash-flow mensuel"
@@ -53,7 +53,7 @@ export function PropertyDetails({
               tone={rent.cashFlowMensuel >= 0 ? "success" : "destructive"}
             />
             <Metric label="Rendement brut" value={rawPct(rent.rendementBrut, 1)} />
-            <Metric label="Net de charges · avant crédit" value={rawPct(rent.rendementNetCharges, 1)} />
+            <Metric label="Net de charges, avant crédit" value={rawPct(rent.rendementNetCharges, 1)} />
             <Metric label="Loyer après vacance" value={`${eur(rent.loyerNetVacance)}/mois`} />
           </dl>
         </div>
@@ -72,7 +72,7 @@ export function PropertyDetails({
                   </span>
                   <span className="shrink-0 text-right num">
                     {eur(summary.restant)}
-                    <span className="ml-1 text-muted-foreground">· {eur(summary.mensualiteActuelle)}/mois</span>
+                    <span className="ml-1 text-muted-foreground">({eur(summary.mensualiteActuelle)}/mois)</span>
                   </span>
                 </li>
               );

@@ -1,4 +1,4 @@
-import { LoaderCircle, Search, ShieldCheck } from "lucide-react";
+import { LoaderCircle, Search } from "lucide-react";
 import { checkPosition, checkTotal } from "@/lib/ocr/checks";
 import { resolveInstrument } from "@/lib/ocr/names";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -79,14 +79,14 @@ export function ImportCaptureReview({
     <div className="flex flex-col gap-4">
       {extraction.kind === "titres" && accountTotal !== null && (
         <p className={`rounded-lg border px-3 py-2 text-xs ${totalAlert ? "border-orange/60 bg-orange/10 text-orange" : "border-border bg-elevated text-muted-foreground"}`} role="status">
-          Total du compte lu : <b className="num">{formatEuro(accountTotal)}</b> · somme des lignes : <b className="num">{formatEuro(sum)}</b>
+          Total du compte lu : <b className="num">{formatEuro(accountTotal)}</b>, somme des lignes : <b className="num">{formatEuro(sum)}</b>
           {totalAlert ? ` — ${totalAlert}` : accountTotal - sum > 0.01 ? " (écart = espèces ou lignes hors capture)" : ""}
         </p>
       )}
       {extraction.avertissements.length > 0 && (
         <Alert className="border-amber/40 bg-amber/10 text-foreground">
           <AlertDescription className="text-xs leading-relaxed text-amber">
-            {extraction.avertissements.join(" · ")}
+            {extraction.avertissements.join(" ")}
           </AlertDescription>
         </Alert>
       )}
@@ -200,7 +200,7 @@ function PositionReviewRow({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <label
-            className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+            className="block text-[11px] font-medium text-muted-foreground"
             htmlFor={`${row.id}-name`}
           >
             Nom
@@ -246,7 +246,7 @@ function PositionReviewRow({
           onChange={(value) => onChange({ cours: value })}
         />
         <div className="min-w-0">
-          <span className="mb-1 block truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Valorisation lue</span>
+          <span className="mb-1 block truncate text-[11px] font-medium text-muted-foreground">Valorisation lue</span>
           <div data-alert={flags.valeur ? "true" : undefined} className={`flex h-10 items-center rounded-lg border px-2.5 text-sm num ${flags.valeur ? "border-orange bg-orange/10" : "border-border bg-elevated"}`}>
             {row.valeur === null ? "—" : formatEuro(row.valeur)}
           </div>
@@ -255,7 +255,7 @@ function PositionReviewRow({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Enveloppe
           </span>
           <select
@@ -268,7 +268,7 @@ function PositionReviewRow({
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
             Action proposée
           </span>
           <select
@@ -285,7 +285,7 @@ function PositionReviewRow({
         </label>
       </div>
       <label className="block">
-        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Ligne existante correspondante
         </span>
         <select
@@ -305,16 +305,14 @@ function PositionReviewRow({
           <option value="">Aucune — créer une nouvelle ligne</option>
           {envelopeAssets.map((asset) => (
             <option key={asset.id} value={asset.id}>
-              {String(asset.data["name"] ?? "Ligne sans nom")} ·{" "}
-              {String(asset.data["ticker"] ?? asset.data["isin"] ?? "sans code")}
+              {String(asset.data["name"] ?? "Ligne sans nom")} ({String(asset.data["ticker"] ?? asset.data["isin"] ?? "sans code")})
             </option>
           ))}
         </select>
       </label>
       {matchedAsset && row.action === "update" && (
         <p className="rounded-lg bg-elevated px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-          Quantité {formatNumber(matchedAsset.data["quantity"])} → {formatNumber(row.quantite)} ·
-          PRU {formatNumber(matchedAsset.data["pru"])} € → {formatNumber(row.pru)} €
+          Quantité {formatNumber(matchedAsset.data["quantity"])} → {formatNumber(row.quantite)}, PRU {formatNumber(matchedAsset.data["pru"])} € → {formatNumber(row.pru)} €
         </p>
       )}
       {!row.ticker && row.action !== "ignore" && (
@@ -410,7 +408,7 @@ function SavingsReviewRow({
         onChange={(value) => onChange({ solde: value })}
       />
       <label className="block">
-        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Action proposée
         </span>
         <select
@@ -426,7 +424,7 @@ function SavingsReviewRow({
         </select>
       </label>
       <label className="block">
-        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
           Livret correspondant
         </span>
         <select
@@ -486,7 +484,7 @@ function TextField({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-1 block truncate text-[11px] font-medium text-muted-foreground">
         {label}
       </span>
       <input
@@ -519,11 +517,8 @@ function formatNumber(value: unknown): string {
 function ConfidenceBadge({ value }: { value: number }) {
   const low = value < 0.7;
   return (
-    <span
-      className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold ${low ? "border-amber/40 bg-amber/10 text-amber" : "border-primary/30 bg-primary/10 text-primary"}`}
-    >
-      <ShieldCheck className="mr-1 inline size-3" aria-hidden="true" />
-      Confiance {Math.round(value * 100)} %
+    <span className={`shrink-0 num text-[11px] font-medium ${low ? "text-amber" : "text-muted-foreground"}`}>
+      {low ? "À vérifier, " : ""}lu à {Math.round(value * 100)} %
     </span>
   );
 }

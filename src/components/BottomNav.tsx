@@ -24,14 +24,14 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
         <Plus className="size-6" strokeWidth={2.5} />
       </button>
 
-      <nav className="app-chrome fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-border bg-background/75 backdrop-blur-xl">
+      <nav className="app-chrome fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-border bg-background">
         <div className="grid grid-cols-3 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2">
           {items.map(({ to, label, Icon }) => (
             <Link
               key={to}
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors data-[status=active]:bg-primary/10 data-[status=active]:text-primary"
+              className="flex min-h-12 flex-col items-center justify-center gap-1 px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors data-[status=active]:text-primary"
             >
               <Icon className="size-[22px]" strokeWidth={1.9} />
               {label}

@@ -124,7 +124,7 @@ export function AmountTriangle({
             <button
               type="button"
               onClick={onUseMarketPrice}
-              className="tap shrink-0 rounded-full border border-primary/40 px-2.5 py-1 text-[11px] font-semibold text-primary"
+              className="tap shrink-0 rounded-lg border border-primary/40 px-2.5 py-1 text-[11px] font-semibold text-primary"
             >
               Utiliser
             </button>

@@ -74,7 +74,7 @@ function ProfilPage() {
     ...incomes.map((income) => INCOME_KIND_LABELS[income.kind]),
     ...assets
       .filter((asset) => asset.type === "immo" && n(asset.data["loyer"]) > 0)
-      .map((property) => `Loyer · ${String(property.data["name"] ?? property.data["type"] ?? "Bien immobilier")}`),
+      .map((property) => `Loyer ${String(property.data["name"] ?? property.data["type"] ?? "Bien immobilier")}`),
   ];
 
   /** Active le rappel et tente d'obtenir la permission système. */
@@ -93,14 +93,13 @@ function ProfilPage() {
   const backupAge = daysSinceBackup(profile);
 
   return (
-    <main className="fade-up flex flex-col gap-4 px-5 pb-8 pt-7">
+    <main className="flex flex-col gap-4 px-5 pb-8 pt-7">
       <header className="mb-1">
-        <p className="text-xs font-medium text-muted-foreground">Votre espace</p>
         <h1 className="font-display text-2xl leading-tight tracking-tight">Profil</h1>
       </header>
 
-      <section className="card-surface space-y-4 p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Informations personnelles</h2>
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold">Informations personnelles</h2>
         <Row label="Prénom" value={profile.name} onChange={(v) => update({ name: v })} />
         <Row
           label="Âge"
@@ -118,12 +117,12 @@ function ProfilPage() {
       <button
         type="button"
         onClick={() => setEditingIncome(true)}
-        className="tap card-surface mt-4 flex w-full items-center justify-between p-5 text-left"
+        className="tap flex w-full items-center justify-between border-t border-border pt-5 text-left"
       >
         <span>
           <span className="block text-sm font-semibold">Mes revenus</span>
           <span className="mt-0.5 block text-[11px] text-muted-foreground">
-            {incomeLabels.length ? incomeLabels.join(" · ") : "Salaire, locatif, dividendes…"}
+            {incomeLabels.length ? incomeLabels.join(", ") : "Salaire, locatif, dividendes…"}
           </span>
         </span>
         <span className="flex items-center gap-1 num text-xs text-muted-foreground">
@@ -132,7 +131,7 @@ function ProfilPage() {
         </span>
       </button>
 
-      <section className="card-surface p-5">
+      <section className="border-t border-border pt-5">
         <h2 className="text-sm font-semibold">Profil de risque</h2>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(Object.keys(TARGET_ALLOCATIONS) as RiskProfile[]).map((r) => (
@@ -152,7 +151,7 @@ function ProfilPage() {
         </div>
       </section>
 
-      <section className="card-surface p-5">
+      <section className="border-t border-border pt-5">
         <div className="flex items-center justify-between gap-3">
           <span>
             <span className="block text-sm font-semibold">Rappel de versement</span>
@@ -185,19 +184,19 @@ function ProfilPage() {
         )}
       </section>
 
-      <section className="card-surface p-5">
+      <section className="border-t border-border pt-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">Vos données</h2>
+          <h2 className="text-sm font-semibold">Tes données</h2>
           <span className="text-[10px] text-muted-foreground">{BUILD_VERSION}</span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
           {vault.identity
-            ? "Stocké sur cet appareil · copie chiffrée dans ton coffre. "
+            ? "Stocké sur cet appareil, avec une copie chiffrée dans ton coffre. "
             : "Tout est stocké sur cet appareil. "}
           {backupAge === undefined
             ? "Aucune sauvegarde exportée pour l'instant."
             : `Dernier export il y a ${backupAge} jour${backupAge > 1 ? "s" : ""}.`}{" "}
-          Exportez un fichier pour changer d'appareil ou vous prémunir d'une perte.
+          Exporte un fichier pour changer d'appareil ou te prémunir d'une perte.
         </p>
         <div className="mt-3 space-y-2">
           <button
@@ -234,7 +233,7 @@ function ProfilPage() {
       <button
         type="button"
         onClick={() => {
-          if (window.confirm("Effacer toutes les données de cet appareil ? Pensez à exporter une sauvegarde avant.")) reset();
+          if (window.confirm("Effacer toutes les données de cet appareil ? Pense à exporter une sauvegarde avant.")) reset();
         }}
         className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/40 py-3 text-sm font-semibold text-destructive"
       >

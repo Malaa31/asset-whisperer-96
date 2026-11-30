@@ -35,7 +35,7 @@ export function LoanDetails({ credit }: { credit: LoanData }) {
             {years.map(([year, rows]) => (
               <details key={year} className="overflow-hidden rounded-lg border border-border bg-card" open={year === defaultOpenYear}>
                 <summary className="tap cursor-pointer px-3 py-2 text-xs font-semibold">
-                  {year} <span className="ml-1 font-normal text-muted-foreground">· {rows.length} échéances</span>
+                  {year} <span className="ml-1 font-normal text-muted-foreground">({rows.length} échéances)</span>
                 </summary>
                 <div className="max-h-64 overflow-auto border-t border-border">
                   <table className="w-full min-w-[420px] text-[10px]">

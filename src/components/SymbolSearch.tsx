@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Loader2, ChevronRight } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import { searchCatalog, type CatalogEntry } from "@/lib/catalog";
 import { fetchQuote, searchSymbols } from "@/lib/market";
 import { num } from "@/lib/format";
@@ -142,7 +142,7 @@ export function SymbolSearch({
                   )}
                 </div>
                 <div className="mt-0.5 truncate num text-[11px] text-muted-foreground">
-                  {r.ticker} · {r.region} · {r.sector}
+                  {[r.ticker, r.region, r.sector].filter(Boolean).join(", ")}
                 </div>
               </div>
               <div className="shrink-0 text-right num text-xs">
@@ -165,8 +165,7 @@ export function SymbolSearch({
         onClick={onManual}
         className="mt-3 flex w-full items-center justify-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground"
       >
-        Je ne trouve pas → saisie manuelle
-        <ChevronRight className="size-3" />
+        Pas dans la liste ? Saisir à la main
       </button>
     </div>
   );

@@ -20,9 +20,9 @@ const RANGES = [
 ] as const;
 
 const SIGNAL_STYLE: Record<SignalKind, { cls: string; Icon: typeof TrendingUp }> = {
-  renforcer: { cls: "text-primary bg-primary/10", Icon: TrendingUp },
-  conserver: { cls: "text-muted-foreground bg-elevated", Icon: Minus },
-  alleger: { cls: "text-destructive bg-destructive/10", Icon: TrendingDown },
+  renforcer: { cls: "text-primary", Icon: TrendingUp },
+  conserver: { cls: "text-muted-foreground", Icon: Minus },
+  alleger: { cls: "text-destructive", Icon: TrendingDown },
 };
 
 
@@ -141,7 +141,7 @@ export function AssetAnalysis({
         <p className="mt-1 text-xs text-muted-foreground">
           {asset.data["quantity"] ? `${asset.data["quantity"]} × ` : ""}
           {asset.data["currentPrice"] ?? asset.data["prixUnitaire"] ?? "—"} €
-          {ticker ? ` · ${ticker}` : ""}
+          {ticker ? ` (${ticker})` : ""}
         </p>
 
         {resolved && (
@@ -247,11 +247,11 @@ export function AssetAnalysis({
         )}
 
         {(regions.length > 0 || sectors.length > 0) && (
-          <div className="card-surface mt-5 p-4">
+          <div className="mt-5 border-t border-border pt-4">
             <p className="text-sm font-semibold">Composition</p>
             {regions.length > 0 && (
               <>
-                <p className="mt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="mt-3 text-[13px] font-semibold">
                   Régions
                 </p>
                 <Bars rows={regions} />
@@ -259,7 +259,7 @@ export function AssetAnalysis({
             )}
             {sectors.length > 0 && (
               <>
-                <p className="mt-4 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="mt-4 text-[13px] font-semibold">
                   Secteurs
                 </p>
                 <Bars rows={sectors} />
@@ -275,15 +275,13 @@ export function AssetAnalysis({
 
         {analysis && (
           <>
-            <div className="card-surface mt-5 p-4">
+            <div className="mt-5 border-t border-border pt-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">Tendance</span>
                 {(() => {
                   const st = SIGNAL_STYLE[analysis.signal];
                   return (
-                    <span
-                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${st.cls}`}
-                    >
+                    <span className={`flex items-center gap-1 text-xs font-semibold ${st.cls}`}>
                       <st.Icon className="size-3" />
                       {SIGNAL_LABELS[analysis.signal]}
                     </span>
@@ -329,7 +327,7 @@ export function AssetAnalysis({
             </div>
 
             {analysis.regression && (
-              <div className="card-surface mt-3 p-4">
+              <div className="mt-5 border-t border-border pt-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold">Face à son indice</span>
                   <span className="text-[11px] text-muted-foreground">
@@ -358,11 +356,11 @@ export function AssetAnalysis({
               </div>
             )}
 
-            <div className="card-surface mt-3 p-4">
+            <div className="mt-5 border-t border-border pt-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">Niveau de risque</span>
                 <span className="text-[11px] text-muted-foreground">
-                  {SRRI_LABELS[analysis.srri]} · {analysis.srri}/7
+                  {SRRI_LABELS[analysis.srri]} ({analysis.srri}/7)
                 </span>
               </div>
               <div className="mt-2.5 flex gap-1">
@@ -382,13 +380,13 @@ export function AssetAnalysis({
                 ))}
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                Volatilité {analysis.volatility.toFixed(1)} % par an (3 ans, annualisée) ·
+                Volatilité {analysis.volatility.toFixed(1)} % par an (3 ans, annualisée),
                 pire baisse {analysis.maxDrawdown.toFixed(0)} % sur {analysis.years.toFixed(0)} ans.
                 Échelle européenne de 1 à 7.
               </p>
             </div>
 
-            <div className="card-surface mt-3 p-4">
+            <div className="mt-5 border-t border-border pt-4">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-sm font-semibold">
                   Qualité du placement

@@ -135,7 +135,7 @@ export function GoalPanel() {
                     key={g.id}
                     type="button"
                     onClick={() => persist(goals, g.id)}
-                    className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${
+                    className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs ${
                       g.id === goal.id
                         ? "border-primary bg-primary/12 text-primary"
                         : "border-border text-muted-foreground"
@@ -151,13 +151,13 @@ export function GoalPanel() {
               <div>
                 <div className="font-display text-2xl">{eur(current)}</div>
                 <p className="text-xs text-muted-foreground">
-                  sur {eur(goal.amount)} · {rawPct(progress)}
+                  sur {eur(goal.amount)} ({rawPct(progress)})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditing(goal)}
-                className="tap flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground"
+                className="tap flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[11px] text-muted-foreground"
               >
                 <Pencil className="size-3" /> Ajuster
               </button>

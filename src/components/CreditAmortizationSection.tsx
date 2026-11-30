@@ -73,12 +73,12 @@ export function CreditAmortizationSection({
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">Amortissement automatique</h3>
-          <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${automatic ? "bg-success/10 text-success" : "bg-elevated text-muted-foreground"}`}>
+          <span className={`text-[11px] font-medium ${automatic ? "text-foreground" : "text-amber"}`}>
             {automatic ? "Actif" : "À compléter"}
           </span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          Renseignez le mois de début, le capital initial et la durée pour calculer le capital restant automatiquement.
+          Renseigne le mois de début, le capital initial et la durée pour calculer le capital restant automatiquement.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-3">

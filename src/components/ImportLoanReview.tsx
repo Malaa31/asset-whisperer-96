@@ -1,4 +1,4 @@
-import { CheckCircle2, Layers, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Layers } from "lucide-react";
 import type { ImportAction } from "@/lib/import-positions";
 import { parseFrenchNumber } from "@/lib/import-positions";
 import type { FieldSource, LoanImport } from "@/lib/loan-import";
@@ -91,14 +91,11 @@ function LoanCard({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">{pret.type}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {[pret.preteur, pret.captures > 1 ? `${pret.captures} captures fusionnées` : "1 capture"].filter(Boolean).join(" · ")}
+            {[pret.preteur, pret.captures > 1 ? `${pret.captures} captures fusionnées` : "1 capture"].filter(Boolean).join(", ")}
           </p>
         </div>
-        <span
-          className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold ${pret.confiance < 0.7 ? "border-amber/40 bg-amber/10 text-amber" : "border-primary/30 bg-primary/10 text-primary"}`}
-        >
-          <ShieldCheck className="mr-1 inline size-3" aria-hidden="true" />
-          Confiance {Math.round(pret.confiance * 100)} %
+        <span className={`shrink-0 num text-[11px] font-medium ${pret.confiance < 0.7 ? "text-amber" : "text-muted-foreground"}`}>
+          {pret.confiance < 0.7 ? "À vérifier, " : ""}lu à {Math.round(pret.confiance * 100)} %
         </span>
       </div>
 
@@ -142,7 +139,7 @@ function LoanCard({
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Action proposée</span>
+          <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Action proposée</span>
           <select
             value={row.action}
             onChange={(event) => onChange({ action: event.target.value as ImportAction })}
@@ -154,7 +151,7 @@ function LoanCard({
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Crédit correspondant</span>
+          <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Crédit correspondant</span>
           <select
             value={row.assetId}
             onChange={(event) => {
@@ -178,7 +175,7 @@ function LoanCard({
       </div>
       {biens.length > 0 && (
         <label className="block">
-          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Bien financé</span>
+          <span className="mb-1 block text-[11px] font-medium text-muted-foreground">Bien financé</span>
           <select
             value={row.bienId}
             onChange={(event) => onChange({ bienId: event.target.value })}
@@ -239,10 +236,10 @@ function Field({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-1 flex items-center justify-between gap-1 text-[11px] font-medium text-muted-foreground">
         <span className="truncate">{label}</span>
         {source && (
-          <span className={`shrink-0 normal-case tracking-normal ${source === "déduit" ? "text-amber" : "text-muted-foreground/70"}`}>
+          <span className={`shrink-0 ${source === "déduit" ? "text-amber" : "text-muted-foreground/70"}`}>
             {SOURCE_LABEL[source]}
           </span>
         )}

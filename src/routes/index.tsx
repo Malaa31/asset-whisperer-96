@@ -131,12 +131,11 @@ function Dashboard() {
   );
 
   return (
-    <main className="fade-up flex flex-col gap-5 px-5 pb-6 pt-7">
+    <main className="flex flex-col gap-5 px-5 pb-6 pt-7">
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">Bonjour,</p>
-          <h1 className="font-display text-2xl leading-tight tracking-tight">{profile?.name}</h1>
-        </div>
+        <h1 className="min-w-0 truncate font-display text-2xl leading-tight tracking-tight">
+          Bonjour {profile?.name}
+        </h1>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -164,21 +163,21 @@ function Dashboard() {
             <p className="mt-2 font-display text-[3.25rem] leading-none tracking-[-0.06em] sm:text-6xl">{eur(t.net)}</p>
           </div>
           {t.gain !== 0 && (
-            <span className={`mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold ${t.gain >= 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
+            <span className={`mt-1 inline-flex shrink-0 items-center gap-1 num text-sm font-semibold ${t.gain >= 0 ? "text-success" : "text-destructive"}`}>
               {t.gain < 0 ? <TrendingDown className="size-3.5" /> : <TrendingUp className="size-3.5" />}
               {signedEur(t.gain)} ({pct((t.gain / Math.max(1, t.actifs - t.gain)) * 100)})
             </span>
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex items-center gap-1 rounded-full bg-elevated p-1" aria-label="Période d'évolution">
+          <div className="flex items-center gap-1 rounded-lg bg-elevated p-1" aria-label="Période d'évolution">
             {HISTORY_PERIODS.map((item) => (
               <button
                 key={item}
                 type="button"
                 aria-pressed={period === item}
                 onClick={() => setPeriod(item)}
-                className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${period === item ? "bg-card text-primary" : "text-muted-foreground"}`}
+                className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${period === item ? "bg-card text-primary" : "text-muted-foreground"}`}
               >
                 {item}
               </button>
@@ -196,15 +195,12 @@ function Dashboard() {
           <NetWorthChart data={chartHistory} />
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">{sinceLabel(lastUpdate)}</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4">
-          <div><p className="text-[11px] text-muted-foreground">Brut</p><p className="mt-1 num text-sm font-semibold">{eur(t.actifs)}</p></div>
-          <div><p className="text-[11px] text-muted-foreground">Dettes</p><p className="mt-1 num text-sm font-semibold">{eur(t.dettes)}</p></div>
-        </div>
-      </section>
-
-      <section aria-label="Indicateurs clés" className="grid grid-cols-2 gap-3">
-        <div className="card-surface p-4"><p className="text-xs text-muted-foreground">Lignes suivies</p><p className="mt-2 font-display text-2xl">{assets.length}</p><p className="mt-1 text-[11px] text-muted-foreground">dans votre patrimoine</p></div>
-        <div className="card-surface p-4"><p className="text-xs text-muted-foreground">Versement mensuel</p><p className="mt-2 font-display text-2xl">{eur(dca)}</p><p className="mt-1 text-[11px] text-muted-foreground">objectif en cours</p></div>
+        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border pt-4">
+          <div><dt className="text-[11px] text-muted-foreground">Brut</dt><dd className="mt-1 num text-sm font-semibold">{eur(t.actifs)}</dd></div>
+          <div><dt className="text-[11px] text-muted-foreground">Dettes</dt><dd className="mt-1 num text-sm font-semibold">{eur(t.dettes)}</dd></div>
+          <div><dt className="text-[11px] text-muted-foreground">Lignes suivies</dt><dd className="mt-1 num text-sm font-semibold">{assets.length}</dd></div>
+          <div><dt className="text-[11px] text-muted-foreground">Versement mensuel</dt><dd className="mt-1 num text-sm font-semibold">{eur(dca)}</dd></div>
+        </dl>
       </section>
 
       {assets.length > 0 && <AllocationCard assets={assets} realSectors={realSectors} />} 
@@ -231,7 +227,7 @@ function Dashboard() {
               saveProfile({ ...profile, lastContribution: currentMonth() });
               toast.success("Versement noté pour ce mois");
             }}
-            className="tap flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground"
+            className="tap flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground"
           >
             <Check className="size-3" /> Fait
           </button>
@@ -241,7 +237,7 @@ function Dashboard() {
       {dca > 0 && (
         <Link
           to="/plan"
-          className="tap card-surface mt-4 flex w-full items-center justify-between p-4 text-left"
+          className="tap flex w-full items-center justify-between border-y border-border py-4 text-left"
         >
           <span className="flex items-center gap-2 text-sm font-semibold">
             <CalendarCheck className="size-4 text-primary" />
@@ -257,7 +253,7 @@ function Dashboard() {
       {needsBackup && (
         <p className="mt-4 rounded-xl border border-amber/40 bg-amber/10 px-3 py-2.5 text-[11px] text-muted-foreground">
           {backupAge === undefined
-            ? "Pense à exporter une sauvegarde (Profil → Vos données)."
+            ? "Pense à exporter une sauvegarde (Profil → Tes données)."
             : `Dernière sauvegarde il y a ${backupAge} j — un export te met à l'abri (Profil).`}
         </p>
       )}

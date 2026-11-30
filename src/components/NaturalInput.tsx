@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, Sparkles, Square } from "lucide-react";
+import { Mic, PenLine, Square } from "lucide-react";
 import { parseAssetText, type ParsedAsset } from "@/lib/parse";
 import { TYPE_LABELS } from "@/lib/types";
 
@@ -113,9 +113,9 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
   const preview = text.trim().length > 3 ? parseAssetText(text) : null;
 
   return (
-    <div className="rounded-2xl border border-primary/30 bg-primary/[0.05] p-4">
+    <div className="rounded-2xl border border-border p-4">
       <div className="flex items-center gap-2">
-        <Sparkles className="size-4 text-primary" />
+        <PenLine className="size-4 text-muted-foreground" aria-hidden="true" />
         <span className="text-sm font-semibold">Décris-le en une phrase</span>
       </div>
 
@@ -158,7 +158,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             {preview.summary.length
-              ? preview.summary.join(" · ")
+              ? preview.summary.join(", ")
               : "Rien de reconnu pour l'instant."}
           </p>
         </div>
@@ -180,7 +180,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
               key={e}
               type="button"
               onClick={() => setText(e)}
-              className="tap rounded-full border border-border bg-card px-2.5 py-1 text-[10px] text-muted-foreground"
+              className="tap rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground"
             >
               {e}
             </button>

@@ -89,43 +89,31 @@ function Patrimoine() {
     .filter((g) => g.items.length);
 
   return (
-    <main className="fade-up flex flex-col gap-5 px-5 pb-6 pt-7">
+    <main className="flex flex-col gap-5 px-5 pb-6 pt-7">
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">Vue d'ensemble</p>
-          <h1 className="font-display text-2xl leading-tight tracking-tight">Patrimoine</h1>
-        </div>
+        <h1 className="font-display text-2xl leading-tight tracking-tight">Patrimoine</h1>
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setCaptureImportOpen(true)}
-            className="tap flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+            className="tap flex items-center gap-1.5 rounded-lg border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary"
           >
             <ScanLine className="size-3.5" aria-hidden="true" /> Importer
           </button>
           <button
             type="button"
             onClick={() => setPointing(true)}
-            className="tap flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground"
+            className="tap flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground"
           >
             <ClipboardCheck className="size-3.5" aria-hidden="true" /> Pointage
           </button>
         </div>
       </header>
 
-      <section className="card-surface flex items-end justify-between gap-4 p-5">
-        <div>
-          <p className="text-xs text-muted-foreground">Patrimoine net</p>
-          <p className="mt-2 font-display text-3xl tracking-tight text-primary">{eur(t.net)}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">
-            {side === "actifs" ? "Actifs" : "Passifs"}
-          </p>
-          <p className="mt-2 num text-sm font-semibold">
-            {eur(side === "actifs" ? t.actifs : t.dettes)}
-          </p>
-        </div>
+      {/* Actifs et passifs sont déjà chiffrés dans le sélecteur juste en dessous. */}
+      <section>
+        <p className="text-xs text-muted-foreground">Patrimoine net</p>
+        <p className="mt-2 font-display text-3xl tracking-tight text-primary">{eur(t.net)}</p>
       </section>
 
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-elevated p-1">
@@ -156,7 +144,7 @@ function Patrimoine() {
             key={ty}
             type="button"
             onClick={() => setFilter(ty as AssetType | "all")}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${
+            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs ${
               filter === ty
                 ? "border-primary bg-primary/12 text-primary"
                 : "border-border text-muted-foreground"
@@ -183,13 +171,13 @@ function Patrimoine() {
                       {TYPE_LABELS[g.type]}
                     </h2>
                     <p className="text-[11px] text-muted-foreground">
-                      {g.items.length} ligne{g.items.length > 1 ? "s" : ""} · {rawPct(share, 0)}
+                      {g.items.length} ligne{g.items.length > 1 ? "s" : ""}, {rawPct(share, 0)} du total
                     </p>
                   </div>
                 </div>
                 <span className="num text-sm font-semibold">{eur(sub)}</span>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="divide-y divide-border border-y border-border">
                 {g.items.map((a) => (
                   <AssetRow
                     key={a.id}
@@ -350,7 +338,7 @@ function AssetRow({
   const rembourse = creditSummary?.pctRembourse ?? null;
 
   return (
-    <article className="card-surface rounded-2xl p-4">
+    <article className="py-3.5">
       <button
         type="button"
         onClick={onOpen}
@@ -365,7 +353,7 @@ function AssetRow({
               {String(d["name"] ?? d["type"] ?? d["ticker"] ?? "Ligne")}
             </div>
             <div className="mt-1 truncate text-xs text-muted-foreground">
-              {tags.join(" · ") || TYPE_LABELS[asset.type]}
+              {tags[0] ?? TYPE_LABELS[asset.type]}
             </div>
           </div>
           <div className="shrink-0 text-right">

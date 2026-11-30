@@ -113,12 +113,12 @@ export function PlanDetail({
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5 pb-[calc(4rem+env(safe-area-inset-bottom))]">
-        <section className="card-surface rounded-3xl p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">À investir ce mois</p>
+        <section className="border-b border-border pb-5">
+          <p className="text-xs font-medium text-muted-foreground">À investir ce mois</p>
           <p className="mt-3 font-display text-4xl leading-none tracking-tight text-primary">{eur(dca)}</p>
-          <p className="mt-2 text-xs text-muted-foreground">Profil {RISK_LABELS[profile.riskProfile].toLowerCase()}{plan.manual ? " · répartition personnalisée" : ""}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Profil {RISK_LABELS[profile.riskProfile].toLowerCase()}{plan.manual ? ", répartition personnalisée" : ""}</p>
           {plan.lines.length > 0 && <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-elevated" aria-label="Répartition du versement">{plan.lines.map((line, index) => <span key={line.assetId} className={index % 2 === 0 ? "bg-primary" : "bg-primary/50"} style={{ width: `${line.weight}%` }} />)}</div>}
-          <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{plan.lines.length} placement{plan.lines.length > 1 ? "s" : ""}</span><span>{plan.manual ? "Personnalisé" : "Équilibré selon votre profil"}</span></div>
+          <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{plan.lines.length} placement{plan.lines.length > 1 ? "s" : ""}</span><span>{plan.manual ? "Personnalisé" : "Équilibré selon ton profil"}</span></div>
         </section>
 
         {showInfo && (
@@ -149,7 +149,7 @@ export function PlanDetail({
           ))}
 
         <div className="mt-6 flex items-center justify-between gap-2">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-[13px] font-semibold">
             Répartition
           </p>
           {editing ? (
@@ -164,7 +164,7 @@ export function PlanDetail({
               <button
                 type="button"
                 onClick={saveEdit}
-                className="tap flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground"
+                className="tap flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground"
               >
                 <Check className="size-3" /> Valider
               </button>
@@ -184,7 +184,7 @@ export function PlanDetail({
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="tap flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+                  className="tap flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
                 >
                   <Pencil className="size-3" /> Ajuster
                 </button>
@@ -201,7 +201,7 @@ export function PlanDetail({
                   <p className="truncate text-[13px] font-semibold">{l.label}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {CLASS_LABELS[l.cls]}
-                    {l.signal ? ` · ${SIGNAL_LABELS[l.signal].toLowerCase()}` : ""}
+                    {l.signal ? `, ${SIGNAL_LABELS[l.signal].toLowerCase()}` : ""}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
@@ -295,7 +295,7 @@ export function PlanDetail({
 
         {others.length > 0 && !editing && (
           <div className="mt-6">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <p className="text-[13px] font-semibold">
               Ajouter au plan
             </p>
             <ul className="mt-2 space-y-2">
@@ -313,7 +313,7 @@ export function PlanDetail({
                   <button
                     type="button"
                     onClick={() => onToggle(a.id)}
-                    className="tap flex shrink-0 items-center gap-1 rounded-full border border-primary/40 px-2.5 py-1 text-[11px] font-semibold text-primary"
+                    className="tap flex shrink-0 items-center gap-1 rounded-lg border border-primary/40 px-2.5 py-1 text-[11px] font-semibold text-primary"
                   >
                     <Plus className="size-3" /> Ajouter
                   </button>

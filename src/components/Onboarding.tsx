@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowRight, LockKeyhole, Plus, Upload } from "lucide-react";
+import { LockKeyhole, Plus, Upload } from "lucide-react";
 import {
   RISK_LABELS,
   TARGET_ALLOCATIONS,
@@ -85,18 +85,15 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
       </div>
 
       {step === 0 && (
-        <div className="fade-up flex flex-1 flex-col">
-          <h1 className="font-display text-[2.5rem] leading-[1.05] tracking-tight">
-            Tout ton
-            <br />
-            patrimoine,
-            <br />
-            <span className="text-primary">une seule vue.</span>
+        <div className="flex flex-1 flex-col">
+          <h1 className="font-display text-[2rem] leading-tight tracking-tight">
+            Suis ton patrimoine au même endroit
           </h1>
           <p className="mt-5 text-[15px] leading-relaxed text-muted-foreground">
-            Bourse, livrets, immobilier, crédits. Cours à jour, allocation
-            réelle, projections. Tes données restent sur ton téléphone ; si tu
-            actives le coffre facultatif, elles sont chiffrées ici avant l'envoi.
+            Ajoute tes comptes-titres, livrets, biens et crédits : l'app met les
+            cours à jour, calcule ta répartition et projette ton épargne. Tes
+            données restent sur ton téléphone. Si tu actives le coffre
+            (facultatif), elles sont chiffrées sur l'appareil avant l'envoi.
           </p>
           <label className="mt-auto block pt-10">
             <span className="mb-2 block text-xs font-medium text-muted-foreground">
@@ -114,7 +111,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
       )}
 
       {step === 1 && (
-        <div className="fade-up flex-1">
+        <div className="flex-1">
           <h1 className="font-display text-[1.75rem] leading-tight tracking-tight">
             Ton portefeuille perd 20 %.
             <br />
@@ -138,7 +135,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
                   <div className="flex items-start justify-between gap-3">
                     <span className="text-[15px] font-semibold leading-snug">{r.label}</span>
                     {on && (
-                      <span className="mt-0.5 shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                      <span className="mt-0.5 shrink-0 text-[11px] font-semibold text-primary">
                         {RISK_LABELS[r.risk]}
                       </span>
                     )}
@@ -152,7 +149,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
       )}
 
       {step === 2 && (
-        <div className="fade-up flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col">
           <h1 className="font-display text-[1.75rem] leading-tight tracking-tight">
             Si tu plaçais chaque mois…
           </h1>
@@ -186,8 +183,8 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
 
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
             Hypothèse : {reaction.rate} %/an, l'allocation cible de ton profil
-            ({target.actions} % actions · {target.obligations} % fonds € ·{" "}
-            {target.immo} % immo · {target.cash} % cash). C'est ton premier
+            ({target.actions} % actions, {target.obligations} % fonds €,{" "}
+            {target.immo} % immo, {target.cash} % cash). C'est ton premier
             objectif — ajustable à tout moment.
           </p>
         </div>
@@ -201,7 +198,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             onClick={() => setStep((s) => s + 1)}
             className="tap flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-30"
           >
-            Continuer <ArrowRight className="size-4" />
+            Continuer
           </button>
         ) : (
           <>

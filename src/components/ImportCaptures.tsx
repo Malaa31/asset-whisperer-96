@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, FileImage, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, ClipboardPaste, FileImage, LoaderCircle, ScanText, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Sheet,
@@ -43,6 +43,11 @@ const KIND_LABEL: Record<CaptureKind, string> = {
   solde: "solde de livret",
   credit: "fiche de crédit",
 };
+const CAPTURE_KINDS: Array<{ value: CaptureKind; label: string }> = [
+  { value: "titres", label: "PEA / CTO" },
+  { value: "solde", label: "Livret" },
+  { value: "credit", label: "Crédit" },
+];
 const PRIVACY_NOTE =
   "Tout est analysé sur ton téléphone : la capture n'est envoyée nulle part. Rien n'est enregistré sans ta validation.";
 type Capture = { name: string; dataUrl: string; size: number; file: File };
@@ -454,34 +459,21 @@ export function ImportCaptures({
                 </AlertDescription>
               </Alert>
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Type de capture
+                <legend className="mb-1 text-xs font-medium text-muted-foreground">
+                  Ce que montre la capture
                 </legend>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={kind === "titres"}
-                    onClick={() => setKind("titres")}
-                    className={`tap rounded-xl border px-3 py-3 text-left text-sm font-semibold ${kind === "titres" ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}
-                  >
-                    Positions PEA / CTO
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={kind === "solde"}
-                    onClick={() => setKind("solde")}
-                    className={`tap rounded-xl border px-3 py-3 text-left text-sm font-semibold ${kind === "solde" ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}
-                  >
-                    Solde d&apos;un livret
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={kind === "credit"}
-                    onClick={() => setKind("credit")}
-                    className={`tap rounded-xl border px-3 py-3 text-left text-sm font-semibold ${kind === "credit" ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}
-                  >
-                    Crédit
-                  </button>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-elevated p-1">
+                  {CAPTURE_KINDS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={kind === option.value}
+                      onClick={() => setKind(option.value)}
+                      className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${kind === option.value ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {kind === "credit"
@@ -489,9 +481,9 @@ export function ImportCaptures({
                     : "Le type est vérifié automatiquement d'après le contenu des captures."}
                 </p>
               </fieldset>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Méthode d’import">
-                <button type="button" aria-pressed={inputMode === "image"} onClick={() => setInputMode("image")} className={`tap flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${inputMode === "image" ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}><FileImage className="size-4" aria-hidden="true" /> Choisir des captures</button>
-                <button type="button" aria-pressed={inputMode === "text"} onClick={() => setInputMode("text")} className={`tap flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${inputMode === "text" ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}><ClipboardPaste className="size-4" aria-hidden="true" /> Coller le texte</button>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-elevated p-1" role="group" aria-label="Méthode d’import">
+                <button type="button" aria-pressed={inputMode === "image"} onClick={() => setInputMode("image")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${inputMode === "image" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}><FileImage className="size-4" aria-hidden="true" /> Captures</button>
+                <button type="button" aria-pressed={inputMode === "text"} onClick={() => setInputMode("text")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${inputMode === "text" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}><ClipboardPaste className="size-4" aria-hidden="true" /> Texte collé</button>
               </div>
               <ShortcutHelp />
               {inputMode === "image" ? (
@@ -549,7 +541,7 @@ export function ImportCaptures({
                 onClick={() => void analyze()}
                 className="tap flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-40"
               >
-                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
                 {busy ? "Lecture en cours…" : inputMode === "image" ? "Analyser les captures" : "Analyser le texte"}
               </button>
             </div>
@@ -562,9 +554,6 @@ export function ImportCaptures({
                     {loanRows.length > 1 ? `${loanRows.length} crédits reconnus.` : "1 crédit reconnu."} Les modifications restent locales à cette étape.
                   </p>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
-                  <ShieldCheck className="size-3" aria-hidden="true" /> Rien d&apos;enregistré
-                </span>
               </div>
               {notice && <p className="rounded-lg bg-elevated px-3 py-2 text-xs text-muted-foreground" role="status">{notice}</p>}
               <ImportLoanReview
@@ -584,9 +573,6 @@ export function ImportCaptures({
                     Les modifications restent locales à cette étape.
                   </p>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
-                  <ShieldCheck className="size-3" aria-hidden="true" /> Rien d&apos;enregistré
-                </span>
               </div>
               <ImportCaptureReview
                 accountTotal={accountTotal}
@@ -721,7 +707,7 @@ function ShortcutHelp() {
   return (
     <details className="rounded-xl border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
       <summary className="cursor-pointer py-1 text-sm font-semibold text-foreground">
-        Raccourci iPhone · lecture d&apos;Apple, plus précise
+        Raccourci iPhone (lecture d&apos;Apple, plus précise)
       </summary>
       <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-4">
         {steps.map((step) => (

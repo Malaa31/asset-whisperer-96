@@ -324,7 +324,7 @@ export function AssetModal({
                 setShowMore(true);
               }}
             />
-            <p className="mb-2 mt-5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <p className="mb-2 mt-5 text-xs text-muted-foreground">
               ou choisis une catégorie
             </p>
           </div>

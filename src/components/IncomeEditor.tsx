@@ -152,11 +152,11 @@ export function IncomeEditor({
 
         {propertyRents.length > 0 && (
           <section className="mt-5" aria-label="Loyers des biens">
-            <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Loyers immobiliers comptabilisés</h3>
+            <h3 className="mb-2 text-[13px] font-semibold">Loyers immobiliers comptabilisés</h3>
             <ul className="flex flex-col gap-2">
               {propertyRents.map((rent) => (
                 <li key={rent.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-elevated/50 px-3 py-2.5 text-xs">
-                  <span className="min-w-0 truncate text-muted-foreground">Loyer · {rent.name}</span>
+                  <span className="min-w-0 truncate text-muted-foreground">Loyer {rent.name}</span>
                   <span className="shrink-0 num font-semibold">{eur(rent.amount)} / mois</span>
                 </li>
               ))}
@@ -166,15 +166,15 @@ export function IncomeEditor({
 
         {hasManualRentalIncome && propertyRents.length > 0 && (
           <Alert className="mt-4 border-primary/20 bg-primary/5">
-            <AlertTitle>Vérifiez les revenus locatifs</AlertTitle>
+            <AlertTitle>Vérifie les revenus locatifs</AlertTitle>
             <AlertDescription className="text-xs leading-relaxed text-muted-foreground">
-              Un revenu « Locatif » manuel et un loyer immobilier sont tous deux comptabilisés. Supprimez la ligne manuelle si elle correspond à l&apos;un de ces biens ; elle ne sera jamais supprimée automatiquement.
+              Un revenu « Locatif » manuel et un loyer immobilier sont tous deux comptabilisés. Supprime la ligne manuelle si elle correspond à l&apos;un de ces biens ; elle ne sera jamais supprimée automatiquement.
             </AlertDescription>
           </Alert>
         )}
 
         <div className="mt-5">
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 text-[13px] font-semibold">
             Ajouter
           </p>
           <div className="grid grid-cols-2 gap-2">
