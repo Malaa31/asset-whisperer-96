@@ -23,6 +23,7 @@ import type { Asset, AssetType } from "@/lib/types";
 import { TYPE_LABELS } from "@/lib/types";
 import { uid } from "@/lib/storage";
 import { SymbolSearch, type SelectedSymbol } from "./SymbolSearch";
+import { isAutomaticLoan, loanSummary, todayStamp } from "@/lib/loans";
 import { CreditAmortizationSection } from "./CreditAmortizationSection";
 import { PropertyDetails } from "./PropertyDetails";
 import { fetchQuote } from "@/lib/market";
@@ -123,7 +124,7 @@ const ESSENTIAL: Record<AssetType, string[]> = {
 
 /** Métadonnées sans champ dédié, conservées à l'enregistrement. */
 const PRESERVED = ["envelope", "region", "sector", "currency", "isin", "lastPriceUpdate", "bienId", "dateDebut", "paliers", "refDate", "refCapital"];
-const CREDIT_NUMBER_FIELDS = ["capitalInitial", "capitalRestant", "dureeMois", "dureeRestante", "taux", "mensualite", "assuranceMensuelle", "refCapital"];
+const CREDIT_NUMBER_FIELDS = ["capitalInitial", "capitalRestant", "dureeMois", "dureeRestante", "taux", "mensualite", "assuranceMensuelle", "jourPrelevement", "refCapital"];
 const CREDIT_TEXT_FIELDS = ["bienId", "dateDebut", "paliers", "refDate"];
 
 /** Champs pris en charge par le trio quantité · prix · total. */
@@ -163,6 +164,14 @@ export function AssetModal({
   const [data, setData] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     if (asset) for (const [k, v] of Object.entries(asset.data)) init[k] = String(v ?? "");
+    // Crédit manuel déjà amorti depuis sa saisie : le formulaire repart
+    // du capital restant d'aujourd'hui, ré-horodaté à l'enregistrement.
+    if (asset?.type === "credit" && !isAutomaticLoan(asset.data) && asset.data["capitalRestantDate"]) {
+      const summary = loanSummary(asset.data);
+      init["capitalRestant"] = String(Math.round(summary.restant * 100) / 100);
+      if (init["dureeRestante"]) init["dureeRestante"] = String(summary.echeancesRestantes);
+      delete init["capitalRestantDate"];
+    }
     return init;
   });
   const [fetching, setFetching] = useState(false);
@@ -285,6 +294,8 @@ export function AssetModal({
         const value = data[key];
         if (value !== undefined && value !== "") clean[key] = value;
       }
+      // Le capital restant manuel est daté : il sera amorti à chaque prélèvement suivant.
+      if (!isAutomaticLoan(clean) && clean["capitalRestant"] !== undefined) clean["capitalRestantDate"] = todayStamp();
     }
     for (const k of PRESERVED) {
       const v = data[k];

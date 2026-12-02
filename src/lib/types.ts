@@ -32,6 +32,8 @@ export interface Income {
   label: string;
   /** Montant net mensuel. Un revenu annuel est ramené au mois à la saisie. */
   amountMonthly: number;
+  /** Bien immobilier dont ce revenu « Locatif » est le loyer (hors charges). */
+  bienId?: string;
 }
 
 export interface Profile {

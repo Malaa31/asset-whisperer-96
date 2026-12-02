@@ -4,7 +4,7 @@ import { useModalBack } from "@/hooks/useModalBack";
 import { X } from "lucide-react";
 import type { Asset } from "@/lib/types";
 import { TYPE_LABELS } from "@/lib/types";
-import { isAutomaticLoan } from "@/lib/loans";
+import { isAutomaticLoan, loanSummary, remainingCapital, todayStamp } from "@/lib/loans";
 
 /** Ligne éditable : un actif + la clé de donnée qui porte son montant. */
 interface Row {
@@ -50,7 +50,8 @@ export function QuickUpdate({
       const specs = KEY_BY_TYPE[a.type];
       if (!specs) continue;
       for (const spec of specs) {
-        const current = a.data[spec.key];
+        // Crédit manuel : on pointe le capital restant d'aujourd'hui, déjà amorti des prélèvements passés.
+        const current = a.type === "credit" ? Math.round(remainingCapital(a.data) * 100) / 100 : a.data[spec.key];
         // L'UC n'apparaît que si le contrat en a déjà.
         if (spec.key === "ucAmount" && (current === undefined || current === "")) continue;
         rows.push({
@@ -82,7 +83,15 @@ export function QuickUpdate({
         for (const r of changes) {
           const parsed = Number(r.value.replace(",", "."));
           const next = r.value === "" || !Number.isFinite(parsed) ? 0 : parsed;
-          if (next !== Number(data[r.key] ?? 0)) {
+          const previous = a.type === "credit" ? Math.round(remainingCapital(a.data) * 100) / 100 : Number(data[r.key] ?? 0);
+          if (next !== previous) {
+            if (a.type === "credit") {
+              // Nouveau relevé : le capital repart d'aujourd'hui, avec la durée qui restait.
+              if (data["dureeRestante"] !== undefined && data["dureeRestante"] !== "") {
+                data["dureeRestante"] = loanSummary(a.data).echeancesRestantes;
+              }
+              data["capitalRestantDate"] = todayStamp();
+            }
             data[r.key] = next;
             touched = true;
           }

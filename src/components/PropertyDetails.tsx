@@ -69,27 +69,51 @@ export function PropertyDetails({
               hint="loyer − charges − crédit"
             />
             <Metric
+              label="Enrichissement mensuel"
+              value={`${eur(rent.enrichissementMensuel)}/mois`}
+              accent
+              hint="cash-flow + capital"
+            />
+            <Metric
               label="Rendement brut"
               value={rawPct(rent.rendementBrut, 1)}
               hint={rent.baseRendement ? `sur ${rent.baseRendement}` : undefined}
             />
             <Metric label="Net de charges, avant crédit" value={rawPct(rent.rendementNetCharges, 1)} />
-            <Metric
-              label="Loyer HC après vacance"
-              value={`${eur(rent.loyerNetVacance)}/mois`}
-              hint={rent.provisionCharges > 0 ? `perçu ${eur(rent.loyerPercu)} charges comprises` : undefined}
-            />
-            <Metric
-              label="Charges non récupérables"
-              value={`${eur(rent.chargesMensuelles + rent.fraisGestionMensuels)}/mois`}
-              hint={rent.fraisGestionMensuels > 0 ? "gestion comprise" : undefined}
-            />
-            <Metric
-              label="Crédits liés"
-              value={`${eur(rent.mensualitesCredits + rent.assuranceCredits)}/mois`}
-              hint={rent.assuranceCredits > 0 ? `dont ${eur(rent.assuranceCredits)} d'assurance` : undefined}
-            />
           </dl>
+
+          <h4 className="mt-4 text-xs font-semibold">Le mois en détail</h4>
+          <dl className="mt-2 flex flex-col gap-1.5 text-xs" aria-label="Décomposition mensuelle du cash-flow">
+            <Line label="Loyer hors charges, après vacance" value={rent.loyerNetVacance} />
+            {rent.provisionCharges > 0 && (
+              <p className="-mt-1 text-[10px] text-muted-foreground">
+                Le locataire verse {eur(rent.loyerPercu)} : les {eur(rent.provisionCharges)} de charges récupérables repartent au syndic.
+              </p>
+            )}
+            {rent.fraisGestionMensuels > 0 && <Line label="Frais de gestion" value={-rent.fraisGestionMensuels} />}
+            <Line label="Charges non récupérables" value={-rent.chargesMensuelles} />
+            {(rent.mensualitesCredits > 0 || linkedCredits.length > 0) && (
+              <>
+                <Line label="Intérêts du crédit" value={-rent.interetsCredits} />
+                <Line label="Capital remboursé" value={-rent.capitalCredits} />
+              </>
+            )}
+            {rent.assuranceCredits > 0 && <Line label="Assurance emprunteur" value={-rent.assuranceCredits} />}
+            <Line label="Cash-flow" value={rent.cashFlowMensuel} total />
+            {rent.capitalCredits > 0 && (
+              <>
+                <Line label="Capital remboursé, gardé dans le bien" value={rent.capitalCredits} />
+                <Line label="Enrichissement" value={rent.enrichissementMensuel} total />
+              </>
+            )}
+          </dl>
+          {(rent.interetsRestantsCredits > 0 || rent.finCredits) && (
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+              Intérêts restant à payer jusqu&apos;au solde :{" "}
+              <span className="num font-semibold text-foreground">{eur(rent.interetsRestantsCredits)}</span>
+              {rent.finCredits ? <> · fin des crédits en {formatMonth(rent.finCredits)}</> : null}.
+            </p>
+          )}
         </div>
       )}
 
@@ -117,6 +141,23 @@ export function PropertyDetails({
 
 function creditName(credit: Asset): string {
   return String(credit.data["name"] ?? credit.data["type"] ?? "Crédit");
+}
+
+function Line({ label, value, total = false }: { label: string; value: number; total?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between gap-3 ${total ? "border-t border-border pt-1.5 font-semibold" : ""}`}>
+      <dt className={total ? "" : "text-muted-foreground"}>{label}</dt>
+      <dd className={`num ${total ? (value >= 0 ? "text-success" : "text-destructive") : ""}`}>
+        {value > 0 ? "+" : value < 0 ? "−" : ""}
+        {eur(Math.abs(value))}
+      </dd>
+    </div>
+  );
+}
+
+function formatMonth(value: string): string {
+  if (!/^\d{4}-\d{2}$/.test(value)) return value;
+  return new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}-01T00:00:00Z`));
 }
 
 function quoteList(names: string[]): string {

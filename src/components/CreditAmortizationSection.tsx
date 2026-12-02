@@ -102,14 +102,18 @@ export function CreditAmortizationSection({
               onChange={(value) => update("mensualite", value)}
             />
           </div>
-          <div className="col-span-2">
-            <NumberField
-              label="Assurance emprunteur (€/mois)"
-              helper="Déduite du cash-flow du bien financé, sans modifier l'amortissement."
-              value={data["assuranceMensuelle"]}
-              onChange={(value) => update("assuranceMensuelle", value)}
-            />
-          </div>
+          <NumberField
+            label="Assurance (€/mois)"
+            helper="Déduite du cash-flow du bien financé, sans modifier l'amortissement."
+            value={data["assuranceMensuelle"]}
+            onChange={(value) => update("assuranceMensuelle", value)}
+          />
+          <NumberField
+            label="Jour du prélèvement"
+            helper="Entre 1 et 28. Le capital restant baisse le jour où l'échéance est prélevée."
+            value={data["jourPrelevement"]}
+            onChange={(value) => update("jourPrelevement", value)}
+          />
         </div>
 
         {automatic ? (
@@ -120,7 +124,7 @@ export function CreditAmortizationSection({
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-3">
             <NumberField
-              label="Capital restant manuel (€)"
+              label="Capital restant aujourd'hui (€)"
               value={data["capitalRestant"]}
               onChange={(value) => update("capitalRestant", value)}
             />
@@ -213,7 +217,7 @@ export function CreditAmortizationSection({
           )}
         </div>
 
-        {automatic && <div className="mt-4"><LoanDetails credit={data} /></div>}
+        <div className="mt-4"><LoanDetails credit={data} /></div>
       </section>
     </div>
   );
@@ -226,7 +230,15 @@ function ManualPaymentStatus({ data }: { data: Record<string, string> }) {
     return (
       <p className="col-span-2 rounded-xl bg-elevated px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
         Mensualité estimée : <span className="num font-semibold text-foreground">{eur(summary.mensualiteActuelle)}/mois</span>{" "}
-        (capital restant, taux, durée). Saisis la vraie mensualité pour un cash-flow exact.
+        (capital restant, taux, durée). Saisis la vraie mensualité pour un cash-flow exact. Le capital restant
+        baissera ensuite à chaque prélèvement.
+      </p>
+    );
+  }
+  if (summary.restant > 0 && !summary.mensualiteManquante) {
+    return (
+      <p className="col-span-2 rounded-xl bg-elevated px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        Le capital restant baissera automatiquement à chaque prélèvement, du montant de la part capital.
       </p>
     );
   }

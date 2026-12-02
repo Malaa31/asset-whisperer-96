@@ -1,5 +1,5 @@
 import { mensualite } from "../calc";
-import { effectiveIncomeMonthly, grossRentalYield, netRentalYieldBeforeTax, rentalCashFlowMonthly, rentalSummary } from "../rental";
+import { effectiveIncomeMonthly, grossRentalYield, netRentalYieldBeforeTax, rentalCashFlowMonthly, rentalSummary, resolveIncomes } from "../rental";
 import { bufferStatus } from "../plan";
 import type { Asset, Profile } from "../types";
 
@@ -75,6 +75,38 @@ const withManualRent = {
 } as unknown as Profile;
 check("loyer saisi une seule fois : la ligne Locatif manuelle est ignorée", near(effectiveIncomeMonthly(withManualRent, [property, credit]), 2_111));
 check("sans bien loué, la ligne Locatif manuelle compte", effectiveIncomeMonthly(withManualRent, []) === 3_500);
+const salaire = { id: "salaire", kind: "salaire", label: "Salaire", amountMonthly: 2_000 };
+const linkedProfile = {
+  incomeMonthly: 3_200,
+  incomes: [salaire, { id: "loyer", kind: "locatif", label: "Loyer appart", amountMonthly: 1_200, bienId: "bien-1" }],
+} as unknown as Profile;
+check("ligne Locatif rattachée : le bien fait foi, rien en double", near(effectiveIncomeMonthly(linkedProfile, [property, credit]), 2_111));
+check("statut « rattachée » exposé", resolveIncomes(linkedProfile.incomes!, [property]).get("loyer")?.kind === "linked");
+const twice = {
+  incomeMonthly: 0,
+  incomes: [salaire, { id: "a", kind: "locatif", label: "A", amountMonthly: 1_500, bienId: "bien-1" }, { id: "b", kind: "locatif", label: "B", amountMonthly: 1_500, bienId: "bien-1" }],
+} as unknown as Profile;
+check("deux lignes rattachées au même bien : un seul loyer", near(effectiveIncomeMonthly(twice, [property, credit]), 2_111));
+const outside = {
+  incomeMonthly: 0,
+  incomes: [salaire, { id: "studio", kind: "locatif", label: "Studio hors app", amountMonthly: 600 }],
+} as unknown as Profile;
+check("loyer d'un bien absent de l'app : compté en plus", near(effectiveIncomeMonthly(outside, [property, credit]), 2_711));
+const cc = asset("bien-cc", "immo", { loyer: 900, provisionCharges: 50, valeurEstimee: 200_000 });
+const ccProfile = { incomeMonthly: 0, incomes: [{ id: "x", kind: "locatif", label: "Locatif", amountMonthly: 950 }] } as unknown as Profile;
+check("ligne non rattachée égale au loyer charges comprises : reconnue", resolveIncomes(ccProfile.incomes!, [cc]).get("x")?.kind === "matched");
+const emptyProperty = asset("bien-vide", "immo", { valeurEstimee: 150_000 });
+const toEmpty = { incomeMonthly: 0, incomes: [{ id: "y", kind: "locatif", label: "Loyer", amountMonthly: 700, bienId: "bien-vide" }] } as unknown as Profile;
+check("bien rattaché sans loyer : la ligne reste comptée", effectiveIncomeMonthly(toEmpty, [emptyProperty]) === 700);
+
+console.log("\nDÉCOMPOSITION CRÉDIT ↔ LOYER");
+const rated = asset("credit-6", "credit", { bienId: "bien-1", capitalRestant: 100_000, taux: 1.2, mensualite: 1_000 });
+const split = rentalSummary(property, [rated]);
+check("échéance = intérêts + capital", near(split.mensualitesCredits, split.interetsCredits + split.capitalCredits));
+check("intérêts du mois sur le capital restant", near(split.interetsCredits, 100));
+check("enrichissement = cash-flow + capital remboursé", near(split.enrichissementMensuel, split.cashFlowMensuel + split.capitalCredits));
+check("intérêts restants et fin des crédits remontés au bien", split.interetsRestantsCredits > 0 && split.finCredits !== null);
+
 const reserve = asset("livret", "livret", { amount: 1_000 });
 const status = bufferStatus([property, credit, reserve], profile);
 check("le buffer utilise le revenu effectif", near(status.months ?? 0, 1_000 / 2_111));

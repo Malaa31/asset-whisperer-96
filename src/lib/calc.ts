@@ -18,7 +18,7 @@ export function assetValue(a: Asset): number {
     case "crypto":
       return n(d["quantity"]) * n(d["prixUnitaire"]);
     case "credit":
-      return isAutomaticLoan(d) ? -remainingCapital(d) : -n(d["capitalRestant"]);
+      return -remainingCapital(d);
     default:
       return n(d["amount"]);
   }

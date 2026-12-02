@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppContext, KEYS, storage, type AppState, type HistoryPoint } from "@/lib/storage";
 import { totals } from "@/lib/calc";
+import { stampLegacyManualCredits } from "@/lib/loans";
 import { compactHistory } from "@/lib/history";
 import { pricesAreStale, refreshPrices } from "@/lib/prices";
 import { setAmountMasking } from "@/lib/format";
@@ -18,7 +19,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const p = storage.get<Profile>(KEYS.profile);
-    const a = storage.get<Asset[]>(KEYS.assets);
+    const stored = storage.get<Asset[]>(KEYS.assets);
+    // Migration : les crédits manuels non datés deviennent amortissables.
+    const migrated = stored ? stampLegacyManualCredits(stored) : null;
+    if (migrated) storage.set(KEYS.assets, migrated);
+    const a = migrated ?? stored;
     setProfile(p);
     setAmountMasking(Boolean(p?.hideAmounts));
     setAssetsState(a ?? []);
@@ -105,11 +110,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       replaceBackup: (backup: BackupFile) => {
         if (backup.profile) storage.set(KEYS.profile, backup.profile);
         else storage.remove(KEYS.profile);
-        storage.set(KEYS.assets, backup.assets);
+        const restoredAssets = stampLegacyManualCredits(backup.assets) ?? backup.assets;
+        storage.set(KEYS.assets, restoredAssets);
         storage.set(KEYS.history, backup.history);
         setProfile(backup.profile);
         setAmountMasking(Boolean(backup.profile?.hideAmounts));
-        setAssetsState(backup.assets);
+        setAssetsState(restoredAssets);
         setHistory(backup.history);
       },
       reset: () => {

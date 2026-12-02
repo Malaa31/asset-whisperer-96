@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ChevronRight, Download, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { eur } from "@/lib/format";
-import { effectiveIncomeMonthly } from "@/lib/rental";
+import { effectiveIncomeMonthly, resolveIncomes } from "@/lib/rental";
 import { n } from "@/lib/calc";
 import { IncomeEditor, totalIncome } from "@/components/IncomeEditor";
 import { INCOME_KIND_LABELS } from "@/lib/types";
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/profil")({
 });
 
 function ProfilPage() {
-  const { profile, assets, saveProfile, reset } = useApp();
+  const { profile, assets, saveProfile, setAssets, reset } = useApp();
   const vault = useVault();
   const [importMsg, setImportMsg] = useState("");
   const [editingIncome, setEditingIncome] = useState(false);
@@ -71,10 +71,11 @@ function ProfilPage() {
 
   const incomes = profile.incomes ?? [];
   const rented = assets.filter((asset) => asset.type === "immo" && n(asset.data["loyer"]) > 0);
+  const incomeStatuses = resolveIncomes(incomes, assets);
   const incomeLabels = [
-    // Une ligne « Locatif » manuelle n'est pas comptée quand un bien porte déjà le loyer.
+    // Une ligne « Locatif » qui représente le loyer d'un bien apparaît sous le nom du bien.
     ...incomes
-      .filter((income) => !(rented.length > 0 && income.kind === "locatif"))
+      .filter((income) => incomeStatuses.get(income.id)?.kind === "manual")
       .map((income) => INCOME_KIND_LABELS[income.kind]),
     ...rented.map((property) => `Loyer ${String(property.data["name"] ?? property.data["type"] ?? "Bien immobilier")}`),
   ];
@@ -248,8 +249,17 @@ function ProfilPage() {
           legacyIncomeMonthly={profile.incomeMonthly}
           assets={assets}
           onClose={() => setEditingIncome(false)}
-          onSave={(next) => {
+          onSave={(next, rents) => {
             update({ incomes: next, incomeMonthly: totalIncome(next) });
+            // Le loyer saisi sur une ligne rattachée devient celui du bien.
+            const stamp = new Date().toISOString();
+            const changed = assets.map((asset) => {
+              const rent = rents.find((item) => item.bienId === asset.id);
+              return rent && n(asset.data["loyer"]) !== rent.loyer
+                ? { ...asset, data: { ...asset.data, loyer: rent.loyer }, updatedAt: stamp }
+                : asset;
+            });
+            if (changed.some((asset, index) => asset !== assets[index])) setAssets(changed);
             setEditingIncome(false);
           }}
         />
