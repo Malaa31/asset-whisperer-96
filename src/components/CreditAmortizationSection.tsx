@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { LoanDetails } from "@/components/LoanDetails";
 import { eur } from "@/lib/format";
-import { isAutomaticLoan, remainingCapital } from "@/lib/loans";
+import { isAutomaticLoan, loanSummary, remainingCapital } from "@/lib/loans";
 import type { Asset } from "@/lib/types";
 
 type TierDraft = { debutMois: string; mensualite: string };
@@ -102,6 +102,14 @@ export function CreditAmortizationSection({
               onChange={(value) => update("mensualite", value)}
             />
           </div>
+          <div className="col-span-2">
+            <NumberField
+              label="Assurance emprunteur (€/mois)"
+              helper="Déduite du cash-flow du bien financé, sans modifier l'amortissement."
+              value={data["assuranceMensuelle"]}
+              onChange={(value) => update("assuranceMensuelle", value)}
+            />
+          </div>
         </div>
 
         {automatic ? (
@@ -110,12 +118,18 @@ export function CreditAmortizationSection({
             <span className="num text-sm font-semibold text-primary">{eur(remainingCapital(data))}</span>
           </div>
         ) : (
-          <div className="mt-3">
+          <div className="mt-3 grid grid-cols-2 gap-3">
             <NumberField
               label="Capital restant manuel (€)"
               value={data["capitalRestant"]}
               onChange={(value) => update("capitalRestant", value)}
             />
+            <NumberField
+              label="Durée restante (mois)"
+              value={data["dureeRestante"]}
+              onChange={(value) => update("dureeRestante", value)}
+            />
+            <ManualPaymentStatus data={data} />
           </div>
         )}
 
@@ -203,6 +217,27 @@ export function CreditAmortizationSection({
       </section>
     </div>
   );
+}
+
+/** Dit d'où vient la mensualité d'un crédit manuel, ou qu'elle manque. */
+function ManualPaymentStatus({ data }: { data: Record<string, string> }) {
+  const summary = loanSummary(data);
+  if (summary.mensualiteEstimee) {
+    return (
+      <p className="col-span-2 rounded-xl bg-elevated px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        Mensualité estimée : <span className="num font-semibold text-foreground">{eur(summary.mensualiteActuelle)}/mois</span>{" "}
+        (capital restant, taux, durée). Saisis la vraie mensualité pour un cash-flow exact.
+      </p>
+    );
+  }
+  if (summary.mensualiteManquante) {
+    return (
+      <p className="col-span-2 rounded-xl border border-amber/40 bg-amber/10 px-3 py-2.5 text-[11px] leading-relaxed text-amber">
+        Mensualité inconnue : saisis-la, ou indique la durée restante et le taux. Sinon le bien financé affiche un cash-flow surestimé.
+      </p>
+    );
+  }
+  return null;
 }
 
 function NumberField({ label, helper, value, onChange }: { label: string; helper?: string; value: string | undefined; onChange: (value: string) => void }) {

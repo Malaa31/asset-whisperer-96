@@ -14,7 +14,14 @@ export interface LoanSummary {
   pctRembourse: number;
   dateFin: string | null;
   interetsRestants: number;
+  /** Échéance du mois en cours, hors assurance emprunteur. */
   mensualiteActuelle: number;
+  /** Échéance déduite (annuité standard) faute de mensualité ou de paliers saisis. */
+  mensualiteEstimee: boolean;
+  /** Encours positif sans mensualité saisie ni calculable : le coût mensuel est inconnu. */
+  mensualiteManquante: boolean;
+  /** Assurance emprunteur mensuelle, comptée tant que le crédit court. */
+  assuranceMensuelle: number;
 }
 
 export type LoanData = Record<string, unknown>;
@@ -174,27 +181,73 @@ export function remainingCapital(credit: LoanData, at: Date = new Date()): numbe
   return rows.length ? rows[rows.length - 1]!.restant : seed.capital;
 }
 
+/**
+ * Mois de dernière échéance d'un crédit manuel, saisi librement :
+ * « 2045-06 », « 06/2045 » ou « 2045 » (décembre retenu par défaut).
+ */
+function parseEndMonth(value: unknown): Date | undefined {
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  const iso = parseMonth(text);
+  if (iso) return iso;
+  const slash = /^(0?[1-9]|1[0-2])\/(\d{4})$/.exec(text);
+  if (slash) return new Date(Date.UTC(Number(slash[2]), Number(slash[1]) - 1, 1));
+  const year = /^(\d{4})$/.exec(text);
+  if (year) return new Date(Date.UTC(Number(year[1]), 11, 1));
+  return undefined;
+}
+
+/** Échéances restantes d'un crédit manuel : durée restante saisie, sinon date de fin. */
+function manualRemainingMonths(credit: LoanData, at: Date): number | undefined {
+  const entered = numberValue(credit["dureeRestante"]);
+  if (entered !== undefined && entered > 0) return Math.round(entered);
+  const end = parseEndMonth(credit["dateFin"]);
+  if (!end) return undefined;
+  const current = new Date(Date.UTC(at.getFullYear(), at.getMonth(), 1));
+  const months = monthOffset(current, end) + 1;
+  return months > 0 ? months : undefined;
+}
+
 /** Résumé du crédit à aujourd'hui, compatible avec les anciens crédits manuels. */
-export function loanSummary(credit: LoanData): LoanSummary {
+export function loanSummary(credit: LoanData, at: Date = new Date()): LoanSummary {
   const capitalInitial = Math.max(0, numberValue(credit["capitalInitial"]) ?? 0);
-  const restant = remainingCapital(credit);
+  const restant = remainingCapital(credit, at);
   const pctRembourse = capitalInitial > 0
     ? Math.max(0, Math.min(100, ((capitalInitial - restant) / capitalInitial) * 100))
     : 0;
+  const assuranceMensuelle = restant > 0
+    ? Math.max(0, numberValue(credit["assuranceMensuelle"]) ?? 0)
+    : 0;
 
   if (!isAutomaticLoan(credit)) {
+    // Un crédit saisi à la main sans mensualité comptait pour 0 €/mois
+    // dans le cash-flow du bien : on la reconstitue quand le capital
+    // restant, le taux et la durée le permettent, et on le signale sinon.
+    const entered = numberValue(credit["mensualite"]);
+    let mensualiteActuelle = Math.max(0, entered ?? 0);
+    let mensualiteEstimee = false;
+    if (entered === undefined && restant > 0) {
+      const months = manualRemainingMonths(credit, at);
+      if (months) {
+        mensualiteActuelle = mensualite(restant, numberValue(credit["taux"]) ?? 0, months / 12);
+        mensualiteEstimee = true;
+      }
+    }
     return {
       restant,
       pctRembourse,
       dateFin: typeof credit["dateFin"] === "string" ? credit["dateFin"] : null,
       interetsRestants: 0,
-      mensualiteActuelle: Math.max(0, numberValue(credit["mensualite"]) ?? 0),
+      mensualiteActuelle,
+      mensualiteEstimee,
+      mensualiteManquante: restant > 0 && entered === undefined && !mensualiteEstimee,
+      assuranceMensuelle,
     };
   }
 
   const seed = scheduleSeed(credit)!;
   const schedule = buildSchedule(credit);
-  const today = new Date();
+  const today = at;
   const currentMonth = monthKey(new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1)));
   const futureInterest = schedule
     .filter((row) => row.date >= currentMonth)
@@ -206,6 +259,7 @@ export function loanSummary(credit: LoanData): LoanSummary {
     ? paymentForMonth(credit, activeIndex, seed.duree)
     : 0;
   const plannedEnd = monthKey(addMonths(seed.debut, seed.duree - 1));
+  const hasEnteredPayment = numberValue(credit["mensualite"]) !== undefined || parseTiers(credit["paliers"]).length > 0;
 
   return {
     restant,
@@ -213,5 +267,14 @@ export function loanSummary(credit: LoanData): LoanSummary {
     dateFin: schedule.at(-1)?.date ?? plannedEnd,
     interetsRestants: futureInterest,
     mensualiteActuelle,
+    mensualiteEstimee: mensualiteActuelle > 0 && !hasEnteredPayment,
+    mensualiteManquante: false,
+    assuranceMensuelle,
   };
+}
+
+/** Coût mensuel réel du crédit : échéance du mois + assurance emprunteur. */
+export function loanMonthlyCost(credit: LoanData, at: Date = new Date()): number {
+  const summary = loanSummary(credit, at);
+  return summary.mensualiteActuelle + summary.assuranceMensuelle;
 }

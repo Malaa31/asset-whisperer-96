@@ -1,5 +1,5 @@
 import { assetValue, mensualite } from "../calc";
-import { buildSchedule, loanSummary, remainingCapital } from "../loans";
+import { buildSchedule, loanMonthlyCost, loanSummary, remainingCapital } from "../loans";
 import type { Asset } from "../types";
 
 let failures = 0;
@@ -81,6 +81,32 @@ const manualAsset = {
 } as unknown as Asset;
 check("valeur d'actif manuelle inchangée", assetValue(manualAsset) === -42_500);
 check("résumé du crédit manuel", loanSummary(manual).mensualiteActuelle === 390);
+check("mensualité saisie : ni estimée ni manquante", !loanSummary(manual).mensualiteEstimee && !loanSummary(manual).mensualiteManquante);
+
+console.log("\nCRÉDIT MANUEL SANS MENSUALITÉ");
+const at = new Date(Date.UTC(2026, 11, 15));
+const byDuration = { capitalRestant: 88_524, taux: 1.3, dureeRestante: 228 };
+const byDurationSummary = loanSummary(byDuration, at);
+check(
+  "mensualité reconstituée depuis capital, taux et durée restante",
+  Math.abs(byDurationSummary.mensualiteActuelle - mensualite(88_524, 1.3, 19)) < 1e-9 && byDurationSummary.mensualiteEstimee,
+  `${byDurationSummary.mensualiteActuelle.toFixed(2)} €`,
+);
+const byIsoEnd = loanSummary({ capitalRestant: 54_000, taux: 0, dateFin: "2045-12" }, at);
+check("date de fin AAAA-MM : 229 échéances restantes", Math.abs(byIsoEnd.mensualiteActuelle - 54_000 / 229) < 1e-9, `${byIsoEnd.mensualiteActuelle.toFixed(2)} €`);
+const bySlashEnd = loanSummary({ capitalRestant: 54_000, dateFin: "06/2045" }, at);
+check("date de fin MM/AAAA : 223 échéances restantes", Math.abs(bySlashEnd.mensualiteActuelle - 54_000 / 223) < 1e-9);
+const unknown = loanSummary({ capitalRestant: 54_000 }, at);
+check("sans durée ni date : signalé manquant, pas inventé", unknown.mensualiteManquante && unknown.mensualiteActuelle === 0 && !unknown.mensualiteEstimee);
+check("crédit soldé : rien de manquant", !loanSummary({ capitalRestant: 0 }, at).mensualiteManquante);
+
+console.log("\nASSURANCE EMPRUNTEUR");
+check("assurance comptée à part de l'échéance", loanSummary({ ...manual, assuranceMensuelle: 18 }, at).assuranceMensuelle === 18);
+check("coût mensuel = échéance + assurance", loanMonthlyCost({ ...manual, assuranceMensuelle: 18 }, at) === 408);
+const finished = { capitalInitial: 10_000, taux: 2, dureeMois: 60, dateDebut: "2010-01", assuranceMensuelle: 10 };
+check("plus d'assurance une fois le crédit remboursé", loanSummary(finished, at).assuranceMensuelle === 0);
+check("annuité standard signalée comme estimée", loanSummary(standard, at).mensualiteEstimee);
+check("paliers saisis : mensualité non estimée", !loanSummary(tiered, at).mensualiteEstimee);
 
 console.log(failures ? `\n${failures} test(s) en échec` : "\nTous les tests passent");
 if (failures) process.exitCode = 1;

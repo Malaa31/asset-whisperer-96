@@ -23,7 +23,7 @@ import { TYPE_LABELS, type Asset, type AssetType } from "@/lib/types";
 import { AssetModal } from "@/components/AssetModal";
 import { AssetAnalysis } from "@/components/AssetAnalysis";
 import { PropertyDetails } from "@/components/PropertyDetails";
-import { loanSummary } from "@/lib/loans";
+import { isAutomaticLoan, loanSummary } from "@/lib/loans";
 import { ImportCaptures } from "@/components/ImportCaptures";
 
 export const Route = createFileRoute("/patrimoine")({
@@ -328,7 +328,11 @@ function AssetRow({
   } else if (asset.type === "crypto") {
     tags.push(`${num(n(d["quantity"]), 4)} × ${num(n(d["prixUnitaire"]))} €`);
   } else if (asset.type === "credit") {
-    tags.push(`${eur(creditSummary?.mensualiteActuelle ?? 0)}/mois`);
+    tags.push(
+      creditSummary?.mensualiteManquante
+        ? "mensualité à saisir"
+        : `${eur(creditSummary?.mensualiteActuelle ?? 0)}/mois${creditSummary?.mensualiteEstimee && !isAutomaticLoan(d) ? " estimée" : ""}`,
+    );
     if (d["taux"]) tags.push(`${num(n(d["taux"]))} %`);
   } else if (asset.type === "immo" && d["loyer"]) {
     tags.push(`loyer ${eur(n(d["loyer"]))}`);

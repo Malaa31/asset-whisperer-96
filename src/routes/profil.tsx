@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ChevronRight, Download, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { eur } from "@/lib/format";
-import { effectiveIncomeMonthly, rentAfterVacancy } from "@/lib/rental";
+import { effectiveIncomeMonthly } from "@/lib/rental";
 import { n } from "@/lib/calc";
 import { IncomeEditor, totalIncome } from "@/components/IncomeEditor";
 import { INCOME_KIND_LABELS } from "@/lib/types";
@@ -70,11 +70,13 @@ function ProfilPage() {
   };
 
   const incomes = profile.incomes ?? [];
+  const rented = assets.filter((asset) => asset.type === "immo" && n(asset.data["loyer"]) > 0);
   const incomeLabels = [
-    ...incomes.map((income) => INCOME_KIND_LABELS[income.kind]),
-    ...assets
-      .filter((asset) => asset.type === "immo" && n(asset.data["loyer"]) > 0)
-      .map((property) => `Loyer ${String(property.data["name"] ?? property.data["type"] ?? "Bien immobilier")}`),
+    // Une ligne « Locatif » manuelle n'est pas comptée quand un bien porte déjà le loyer.
+    ...incomes
+      .filter((income) => !(rented.length > 0 && income.kind === "locatif"))
+      .map((income) => INCOME_KIND_LABELS[income.kind]),
+    ...rented.map((property) => `Loyer ${String(property.data["name"] ?? property.data["type"] ?? "Bien immobilier")}`),
   ];
 
   /** Active le rappel et tente d'obtenir la permission système. */

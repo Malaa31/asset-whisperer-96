@@ -10,8 +10,7 @@ import {
 } from "@/lib/types";
 import { eur } from "@/lib/format";
 import { uid } from "@/lib/storage";
-import { rentAfterVacancy } from "@/lib/rental";
-import { n } from "@/lib/calc";
+import { rentalIncomeLines } from "@/lib/rental";
 import type { Asset } from "@/lib/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -53,18 +52,16 @@ export function IncomeEditor({
     Object.fromEntries(rows.map((income) => [income.id, income.amountMonthly ? String(income.amountMonthly) : ""])),
   );
 
+  const propertyRents = rentalIncomeLines(assets);
+  // Le loyer n'est saisi qu'une fois, sur le bien : une ligne « Locatif »
+  // manuelle n'est pas comptée tant qu'un bien porte un loyer.
+  const ignoresManualRent = propertyRents.length > 0;
   const total = rows.reduce((s, r) => {
+    if (ignoresManualRent && r.kind === "locatif") return s;
     const v = Number((drafts[r.id] ?? "").replace(",", "."));
     return s + (Number.isFinite(v) ? v : 0);
   }, 0);
-  const propertyRents = assets
-    .filter((asset) => asset.type === "immo" && n(asset.data["loyer"]) > 0)
-    .map((property) => ({
-      id: property.id,
-      name: String(property.data["name"] ?? property.data["type"] ?? "Bien immobilier"),
-      amount: rentAfterVacancy(property),
-    }));
-  const totalWithRents = total + propertyRents.reduce((sum, rent) => sum + rent.amount, 0);
+  const totalWithRents = total + propertyRents.reduce((sum, rent) => sum + rent.cashFlow, 0);
   const hasManualRentalIncome = rows.some((row) => row.kind === "locatif" && Number((drafts[row.id] ?? "0").replace(",", ".")) > 0);
 
   const add = (kind: IncomeKind) => {
@@ -105,9 +102,9 @@ export function IncomeEditor({
 
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5 pb-28">
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Tes revenus nets mensuels. Ajoute autant de lignes que nécessaire —
-          salaire, loyers perçus, dividendes. Le total sert à calculer ta
-          capacité d'épargne.
+          Tes revenus nets mensuels : salaire, primes, dividendes. Les loyers se
+          saisissent une seule fois, sur le bien dans Actifs. Le total sert à
+          calculer ta capacité d'épargne.
         </p>
 
         <ul className="mt-5 flex flex-col gap-2">
@@ -152,12 +149,20 @@ export function IncomeEditor({
 
         {propertyRents.length > 0 && (
           <section className="mt-5" aria-label="Loyers des biens">
-            <h3 className="mb-2 text-[13px] font-semibold">Loyers immobiliers comptabilisés</h3>
+            <h3 className="text-[13px] font-semibold">Loyers immobiliers comptabilisés</h3>
+            <p className="mb-2 mt-0.5 text-[11px] text-muted-foreground">
+              Chaque bien compte pour son cash-flow : loyer − charges − crédit lié, assurance comprise.
+            </p>
             <ul className="flex flex-col gap-2">
               {propertyRents.map((rent) => (
                 <li key={rent.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-elevated/50 px-3 py-2.5 text-xs">
-                  <span className="min-w-0 truncate text-muted-foreground">Loyer {rent.name}</span>
-                  <span className="shrink-0 num font-semibold">{eur(rent.amount)} / mois</span>
+                  <span className="min-w-0 truncate text-muted-foreground">
+                    {rent.name}
+                    <span className="ml-1 text-[10px]">(loyer {eur(rent.loyer)})</span>
+                  </span>
+                  <span className={`shrink-0 num font-semibold ${rent.cashFlow < 0 ? "text-destructive" : ""}`}>
+                    {eur(rent.cashFlow)} / mois
+                  </span>
                 </li>
               ))}
             </ul>
@@ -166,9 +171,10 @@ export function IncomeEditor({
 
         {hasManualRentalIncome && propertyRents.length > 0 && (
           <Alert className="mt-4 border-primary/20 bg-primary/5">
-            <AlertTitle>Vérifie les revenus locatifs</AlertTitle>
+            <AlertTitle>Ligne « Locatif » non comptée</AlertTitle>
             <AlertDescription className="text-xs leading-relaxed text-muted-foreground">
-              Un revenu « Locatif » manuel et un loyer immobilier sont tous deux comptabilisés. Supprime la ligne manuelle si elle correspond à l&apos;un de ces biens ; elle ne sera jamais supprimée automatiquement.
+              Le loyer est déjà pris en compte via tes biens, pour ne pas le compter deux fois. Supprime cette ligne ; si elle
+              concerne un bien absent de l&apos;app, ajoute plutôt ce bien dans Actifs.
             </AlertDescription>
           </Alert>
         )}

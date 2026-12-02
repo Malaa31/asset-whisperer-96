@@ -72,13 +72,19 @@ const FIELDS: Record<AssetType, Field[]> = {
     { key: "annee", label: "Année", type: "number" },
     { key: "valeurEstimee", label: "Valeur estimée", type: "number" },
     { key: "prixAchat", label: "Prix d'achat", type: "number" },
-    { key: "loyer", label: "Loyer mensuel hors charges", type: "number" },
+    { key: "fraisAcquisition", label: "Frais d'acquisition (notaire, agence)", type: "number" },
+    { key: "travaux", label: "Travaux et mobilier", type: "number" },
+    { key: "loyer", label: "Loyer mensuel hors charges", type: "number", placeholder: "Ex. 900 pour 900 € + 50 € de charges" },
+    { key: "provisionCharges", label: "Charges récupérables payées par le locataire / mois", type: "number" },
     { key: "chargesCopro", label: "Charges de copropriété non récupérables / an", type: "number" },
     { key: "taxeFonciere", label: "Taxe foncière / an", type: "number" },
     { key: "assurancePNO", label: "Assurance PNO / an", type: "number" },
-    { key: "fraisGestionPct", label: "Frais de gestion (%)", type: "number" },
-    { key: "vacancePct", label: "Vacance locative (%)", type: "number" },
+    { key: "cfe", label: "CFE / an", type: "number" },
+    { key: "comptabilite", label: "Comptable ou logiciel LMNP / an", type: "number" },
+    { key: "entretien", label: "Entretien et petites réparations / an", type: "number" },
     { key: "autresCharges", label: "Autres charges / an", type: "number" },
+    { key: "fraisGestionPct", label: "Frais de gestion (%)", type: "number" },
+    { key: "vacancePct", label: "Vacance locative (%)", type: "number", placeholder: "8 ≈ un mois vide par an" },
   ],
   crypto: [
     { key: "name", label: "Nom" },
@@ -99,8 +105,7 @@ const FIELDS: Record<AssetType, Field[]> = {
     { key: "type", label: "Type", placeholder: "Prêt immobilier, conso, auto…" },
     { key: "name", label: "Nom" },
     { key: "preteur", label: "Prêteur" },
-    { key: "dureeRestante", label: "Durée restante (mois)", type: "number" },
-    { key: "dateFin", label: "Date de fin" },
+    { key: "dateFin", label: "Date de fin", placeholder: "2045-06" },
   ],
 };
 
@@ -118,7 +123,7 @@ const ESSENTIAL: Record<AssetType, string[]> = {
 
 /** Métadonnées sans champ dédié, conservées à l'enregistrement. */
 const PRESERVED = ["envelope", "region", "sector", "currency", "isin", "lastPriceUpdate", "bienId", "dateDebut", "paliers", "refDate", "refCapital"];
-const CREDIT_NUMBER_FIELDS = ["capitalInitial", "capitalRestant", "dureeMois", "taux", "mensualite", "refCapital"];
+const CREDIT_NUMBER_FIELDS = ["capitalInitial", "capitalRestant", "dureeMois", "dureeRestante", "taux", "mensualite", "assuranceMensuelle", "refCapital"];
 const CREDIT_TEXT_FIELDS = ["bienId", "dateDebut", "paliers", "refDate"];
 
 /** Champs pris en charge par le trio quantité · prix · total. */
