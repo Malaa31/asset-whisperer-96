@@ -1,4 +1,3 @@
-import { RefreshCw } from "lucide-react";
 
 /**
  * Trio quantité · prix unitaire · montant total.
@@ -96,7 +95,7 @@ export function AmountTriangle({
   );
 
   return (
-    <div className="rounded-xl border border-border bg-card p-3">
+    <div className="border-y border-border py-3">
       <p className="mb-2.5 text-[11px] leading-relaxed text-muted-foreground">
         Deux valeurs suffisent : la troisième se calcule.
       </p>
@@ -110,10 +109,7 @@ export function AmountTriangle({
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border pt-2.5">
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             {fetching ? (
-              <>
-                <RefreshCw className="size-3 animate-spin" /> Cours en cours de
-                récupération…
-              </>
+              <>Cours en cours de récupération…</>
             ) : (
               <>
                 Cours du marché : <span className="num">{marketPrice} €</span>
@@ -124,7 +120,7 @@ export function AmountTriangle({
             <button
               type="button"
               onClick={onUseMarketPrice}
-              className="tap shrink-0 rounded-lg border border-primary/40 px-2.5 py-1 text-[11px] font-semibold text-primary"
+              className="tap shrink-0 rounded-lg bg-elevated px-2.5 py-1 text-[11px] font-semibold text-foreground"
             >
               Utiliser
             </button>

@@ -104,7 +104,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
               placeholder="Alex"
               autoComplete="given-name"
               onChange={(e) => setName(e.target.value)}
-              className="h-14 w-full rounded-2xl border border-border bg-card px-4 text-lg outline-none focus:border-primary"
+              className="h-14 w-full rounded-xl border border-border bg-card px-4 text-lg outline-none focus:border-primary"
             />
           </label>
         </div>
@@ -128,8 +128,8 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
                   key={r.risk}
                   type="button"
                   onClick={() => setRisk(r.risk)}
-                  className={`tap w-full rounded-2xl border p-4 text-left transition-colors ${
-                    on ? "border-primary bg-primary/[0.06]" : "border-border bg-card"
+                  className={`tap w-full rounded-xl border p-4 text-left transition-colors ${
+                    on ? "border-primary bg-card" : "border-border bg-card"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -169,7 +169,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             ))}
           </div>
 
-          <div className="mt-6 rounded-2xl border border-primary/30 bg-primary/[0.06] p-6 text-center">
+          <div className="mt-6 border-y border-border py-6 text-center">
             <p className="text-xs font-medium text-muted-foreground">
               Dans {HORIZON} ans, profil {RISK_LABELS[reaction.risk].toLowerCase()}
             </p>
@@ -196,7 +196,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             type="button"
             disabled={step === 1 && !risk}
             onClick={() => setStep((s) => s + 1)}
-            className="tap flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-30"
+            className="tap flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-30"
           >
             Continuer
           </button>
@@ -205,14 +205,14 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             <button
               type="button"
               onClick={() => finish(true)}
-              className="tap flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground"
+              className="tap flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-bold text-primary-foreground"
             >
               <Plus className="size-4" /> Ajouter ma première ligne
             </button>
             <button
               type="button"
               onClick={() => finish(false)}
-              className="tap h-12 w-full rounded-2xl text-sm font-semibold text-muted-foreground"
+              className="tap h-12 w-full rounded-xl text-sm font-semibold text-muted-foreground"
             >
               Explorer d'abord
             </button>
@@ -224,7 +224,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="tap flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-muted-foreground"
+              className="tap flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-muted-foreground"
             >
               <Upload className="size-4" /> J'ai déjà une sauvegarde
             </button>
@@ -247,7 +247,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             <button
               type="button"
               onClick={() => setRestoreVault((value) => !value)}
-              className="tap flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-primary/25 text-sm font-semibold text-primary"
+              className="tap flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold"
             >
               <LockKeyhole className="size-4" aria-hidden="true" /> J&apos;ai déjà un coffre
             </button>

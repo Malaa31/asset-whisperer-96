@@ -5,11 +5,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  /* Deux arrondis seulement : 12 px pour tout ce qui contient (champs,
+     boutons pleine largeur, feuilles, contrôles segmentés), 8 px pour les
+     petits contrôles (≤ 32 px de haut) et ce qui est posé à l'intérieur
+     d'un conteneur de 12 px. Le reste est rond (points, barres, interrupteurs,
+     boutons-icônes). */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -43,7 +49,7 @@
 }
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.75rem;
   color-scheme: dark;
   --background: #0A0A0B;
   --foreground: #F5F5F7;
@@ -149,7 +155,7 @@
 @utility card-surface {
   background-color: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-2xl);
+  border-radius: var(--radius-xl);
 }
 
 @utility tap {
@@ -177,8 +183,9 @@ body[data-sheet] .app-chrome {
     width: 100%;
     height: min(92dvh, 860px);
     max-height: 92dvh;
-    border-radius: 1.5rem 1.5rem 0 0;
-    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.42), 0 -16px 48px rgb(0 0 0 / 0.12);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    /* Voile plein écran derrière la feuille, sans halo. */
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.42);
   }
 
   .mobile-sheet::before {

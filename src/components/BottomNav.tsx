@@ -19,7 +19,7 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
         type="button"
         onClick={onAdd}
         aria-label="Ajouter une ligne"
-        className="app-chrome tap fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50vw-216px))] z-40 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground transition-transform active:scale-95"
+        className="app-chrome tap fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50vw-216px))] z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-95"
       >
         <Plus className="size-6" strokeWidth={2.5} />
       </button>

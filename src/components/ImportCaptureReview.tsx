@@ -1,7 +1,7 @@
-import { LoaderCircle, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { checkPosition, checkTotal } from "@/lib/ocr/checks";
 import { resolveInstrument } from "@/lib/ocr/names";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Note } from "@/components/Note";
 import {
   matchPosition,
   parseFrenchNumber,
@@ -78,20 +78,16 @@ export function ImportCaptureReview({
   return (
     <div className="flex flex-col gap-4">
       {extraction.kind === "titres" && accountTotal !== null && (
-        <p className={`rounded-lg border px-3 py-2 text-xs ${totalAlert ? "border-orange/60 bg-orange/10 text-orange" : "border-border bg-elevated text-muted-foreground"}`} role="status">
+        <p className={`text-xs ${totalAlert ? "text-orange" : "text-muted-foreground"}`} role="status">
           Total du compte lu : <b className="num">{formatEuro(accountTotal)}</b>, somme des lignes : <b className="num">{formatEuro(sum)}</b>
           {totalAlert ? ` — ${totalAlert}` : accountTotal - sum > 0.01 ? " (écart = espèces ou lignes hors capture)" : ""}
         </p>
       )}
       {extraction.avertissements.length > 0 && (
-        <Alert className="border-amber/40 bg-amber/10 text-foreground">
-          <AlertDescription className="text-xs leading-relaxed text-amber">
-            {extraction.avertissements.join(" ")}
-          </AlertDescription>
-        </Alert>
+        <Note tone="warning">{extraction.avertissements.join(" ")}</Note>
       )}
       {extraction.kind === "titres" ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col divide-y divide-border border-y border-border">
           {positionRows.map((row, index) => (
             <PositionReviewRow
               key={row.id}
@@ -106,13 +102,13 @@ export function ImportCaptureReview({
             />
           ))}
           {!positionRows.length && (
-            <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+            <p className="py-4 text-sm text-muted-foreground">
               Aucune ligne de titre détectée.
             </p>
           )}
           {absentAssets.length > 0 && (
             <section
-              className="rounded-xl border border-border bg-card p-4"
+              className="py-4"
               aria-labelledby="absent-captures-title"
             >
               <h3 id="absent-captures-title" className="text-sm font-semibold">
@@ -196,7 +192,7 @@ function PositionReviewRow({
     });
   };
   return (
-    <article data-position-card className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <article data-position-card className="flex flex-col gap-3 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <label
@@ -211,7 +207,7 @@ function PositionReviewRow({
             onChange={(event) => onChange({ nom: event.target.value })}
             aria-invalid={Boolean(flags.nom)}
             data-alert={flags.nom ? "true" : undefined}
-            className={`mt-1 h-10 w-full rounded-lg border px-2.5 text-sm outline-none focus:border-primary ${flags.nom ? "border-orange bg-orange/10" : "border-border bg-elevated"}`}
+            className={`mt-1 h-10 w-full rounded-xl border px-2.5 text-sm outline-none focus:border-primary ${flags.nom ? "border-orange bg-elevated" : "border-border bg-elevated"}`}
           />
           {flags.nom && <span className="mt-1 block text-[11px] leading-snug text-orange">{flags.nom}</span>}
         </div>
@@ -247,7 +243,7 @@ function PositionReviewRow({
         />
         <div className="min-w-0">
           <span className="mb-1 block truncate text-[11px] font-medium text-muted-foreground">Valorisation lue</span>
-          <div data-alert={flags.valeur ? "true" : undefined} className={`flex h-10 items-center rounded-lg border px-2.5 text-sm num ${flags.valeur ? "border-orange bg-orange/10" : "border-border bg-elevated"}`}>
+          <div data-alert={flags.valeur ? "true" : undefined} className={`flex h-10 items-center rounded-xl border px-2.5 text-sm num ${flags.valeur ? "border-orange bg-elevated" : "border-border bg-elevated"}`}>
             {row.valeur === null ? "—" : formatEuro(row.valeur)}
           </div>
           {flags.valeur && <span className="mt-1 block text-[11px] leading-snug text-orange">{flags.valeur}</span>}
@@ -261,7 +257,7 @@ function PositionReviewRow({
           <select
             value={row.enveloppe}
             onChange={(event) => setEnvelope(event.target.value as Envelope)}
-            className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
+            className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
           >
             <option value="PEA">PEA</option>
             <option value="CTO">CTO</option>
@@ -274,7 +270,7 @@ function PositionReviewRow({
           <select
             value={row.action}
             onChange={(event) => onChange({ action: event.target.value as ImportAction })}
-            className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
+            className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
           >
             <option value="update" disabled={!row.assetId}>
               Mettre à jour
@@ -300,7 +296,7 @@ function PositionReviewRow({
                   : row.action,
             })
           }
-          className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
+          className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
         >
           <option value="">Aucune — créer une nouvelle ligne</option>
           {envelopeAssets.map((asset) => (
@@ -311,7 +307,7 @@ function PositionReviewRow({
         </select>
       </label>
       {matchedAsset && row.action === "update" && (
-        <p className="rounded-lg bg-elevated px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
           Quantité {formatNumber(matchedAsset.data["quantity"])} → {formatNumber(row.quantite)}, PRU {formatNumber(matchedAsset.data["pru"])} € → {formatNumber(row.pru)} €
         </p>
       )}
@@ -321,18 +317,15 @@ function PositionReviewRow({
             type="button"
             onClick={onSearch}
             disabled={busy}
-            className="tap flex items-center justify-center gap-2 rounded-lg border border-primary/30 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50"
+            aria-busy={busy}
+            className="tap flex items-center justify-center gap-2 rounded-lg bg-elevated px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50"
           >
-            {busy ? (
-              <LoaderCircle className="size-3.5 animate-spin" />
-            ) : (
-              <Search className="size-3.5" />
-            )}{" "}
-            Chercher une référence par ISIN puis par nom
+            <Search className="size-3.5" aria-hidden="true" />{" "}
+            {busy ? "Recherche…" : "Chercher une référence par ISIN puis par nom"}
           </button>
           {searchHits.length > 0 && (
             <ul
-              className="flex flex-col gap-1 rounded-lg border border-border bg-elevated p-2"
+              className="flex flex-col divide-y divide-border border-y border-border"
               aria-label="Références trouvées"
             >
               {searchHits.map((hit) => (
@@ -340,7 +333,7 @@ function PositionReviewRow({
                   <button
                     type="button"
                     onClick={() => onSelectHit(hit)}
-                    className="tap w-full rounded-md px-2 py-2 text-left text-xs hover:bg-card"
+                    className="tap w-full px-1 py-2.5 text-left text-xs hover:bg-elevated"
                   >
                     <span className="font-semibold">{hit.name}</span>
                     <span className="ml-2 text-muted-foreground">{hit.symbol}</span>
@@ -353,7 +346,7 @@ function PositionReviewRow({
       )}
       {controlWarnings.length > 0 && (
         <div
-          className="flex flex-col gap-1 rounded-lg border border-amber/40 bg-amber/10 p-3 text-xs leading-relaxed text-amber"
+          className="flex flex-col gap-1 text-xs leading-relaxed text-amber"
           role="note"
         >
           {controlWarnings.map((warning) => (
@@ -379,7 +372,7 @@ function SavingsReviewRow({
   const livretAssets = assets.filter((asset) => asset.type === "livret");
   const matchedAsset = assets.find((asset) => asset.id === row.assetId && asset.type === "livret");
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <article className="flex flex-col gap-3 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Solde détecté</p>
@@ -414,7 +407,7 @@ function SavingsReviewRow({
         <select
           value={row.action}
           onChange={(event) => onChange({ action: event.target.value as ImportAction })}
-          className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
+          className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
         >
           <option value="update" disabled={!row.assetId}>
             Mettre à jour
@@ -439,7 +432,7 @@ function SavingsReviewRow({
                   : row.action,
             })
           }
-          className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
+          className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
         >
           <option value="">Aucun — créer un livret</option>
           {livretAssets.map((asset) => (
@@ -450,13 +443,13 @@ function SavingsReviewRow({
         </select>
       </label>
       {matchedAsset && row.action === "update" && (
-        <p className="rounded-lg bg-elevated px-3 py-2 text-[11px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           Solde {formatNumber(matchedAsset.data["amount"])} € → {formatNumber(row.solde)} €
         </p>
       )}
       {warnings.length > 0 && (
         <div
-          className="flex flex-col gap-1 rounded-lg border border-amber/40 bg-amber/10 p-3 text-xs leading-relaxed text-amber"
+          className="flex flex-col gap-1 text-xs leading-relaxed text-amber"
           role="note"
         >
           {warnings.map((warning) => (
@@ -494,7 +487,7 @@ function TextField({
         data-alert={alert ? "true" : undefined}
         title={alert}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-10 w-full rounded-lg border px-2.5 text-sm outline-none focus:border-primary ${alert ? "border-orange bg-orange/10" : "border-border bg-elevated"}`}
+        className={`h-10 w-full rounded-xl border px-2.5 text-sm outline-none focus:border-primary ${alert ? "border-orange bg-elevated" : "border-border bg-elevated"}`}
       />
       {alert && <span className="mt-1 block text-[11px] leading-snug text-orange">{alert}</span>}
     </label>

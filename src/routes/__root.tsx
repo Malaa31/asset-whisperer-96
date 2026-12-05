@@ -29,7 +29,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
             Retour à l'accueil
           </Link>
@@ -56,7 +56,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
             Réessayer
           </button>
@@ -130,7 +130,7 @@ function RootComponent() {
 }
 
 function Shell() {
-  const { profile, ready, saveProfile, upsertAsset } = useApp();
+  const { profile, ready, saveProfile, upsertAsset, assets } = useApp();
   // Ouvre le modal d'ajout si l'onboarding s'est terminé sur « Ajouter ma première ligne ».
   const [adding, setAdding] = useState(false);
 
@@ -153,6 +153,7 @@ function Shell() {
       {adding && (
         <AssetModal
           asset={null}
+          assets={assets}
           onClose={() => setAdding(false)}
           onSave={(a) => {
             upsertAsset(a);

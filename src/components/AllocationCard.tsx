@@ -101,16 +101,17 @@ export function AllocationCard({
   if (!byType.length) return null;
 
   return (
-    <section className="card-surface mt-4 overflow-hidden">
-      <h2 className="px-5 pt-4 text-sm font-semibold">Répartition</h2>
-      <div className="mt-3 grid grid-cols-3 gap-1 border-b border-border bg-elevated p-1">
+    <section aria-labelledby="allocation-title">
+      <h2 id="allocation-title" className="text-sm font-semibold">Répartition</h2>
+      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-elevated p-1">
         {(["classes", "regions", "sectors"] as const).map((v) => (
           <button
             key={v}
             type="button"
+            aria-pressed={view === v}
             onClick={() => setView(v)}
             className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-              view === v ? "bg-card text-primary" : "text-muted-foreground"
+              view === v ? "bg-card text-foreground" : "text-muted-foreground"
             }`}
           >
             {v === "classes" ? "Par classe" : v === "regions" ? "Par région" : "Par secteur"}
@@ -119,12 +120,12 @@ export function AllocationCard({
       </div>
 
       {total <= 0 ? (
-        <p className="p-5 text-sm text-muted-foreground">
+        <p className="pt-5 text-sm text-muted-foreground">
           Ajoute une ligne bourse ou une assurance vie pour voir ta répartition
           géographique.
         </p>
       ) : (
-        <div className="p-5">
+        <div className="pt-5">
           <div className="flex items-center gap-5">
             <div className="relative size-[124px] shrink-0">
               <ResponsiveContainer width="100%" height="100%">

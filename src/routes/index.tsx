@@ -10,6 +10,7 @@ import { daysSinceBackup } from "@/lib/backup";
 import { eur, pct, rawPct, signedEur, sinceLabel } from "@/lib/format";
 import { GoalPanel } from "@/components/GoalPanel";
 import { AllocationCard } from "@/components/AllocationCard";
+import { Note } from "@/components/Note";
 import { NetWorthChart } from "@/components/NetWorthChart";
 import { contributionDue, currentMonth, maybeNotify } from "@/lib/reminder";
 import { optimizePlan } from "@/lib/monthly-plan";
@@ -130,8 +131,12 @@ function Dashboard() {
     [assets, analyses, profile, dca, realSectors, activeGoal],
   );
 
+  const gainPct = (t.gain / Math.max(1, t.actifs - t.gain)) * 100;
+  const bufferShort = outcome.buffer.months !== undefined && !outcome.buffer.sufficient;
+  const showMonth = dca > 0 || bufferShort;
+
   return (
-    <main className="flex flex-col gap-5 px-5 pb-6 pt-7">
+    <main className="flex flex-col gap-8 px-5 pb-6 pt-7">
       <header className="flex items-center justify-between gap-3">
         <h1 className="min-w-0 truncate font-display text-2xl leading-tight tracking-tight">
           Bonjour {profile?.name}
@@ -141,51 +146,56 @@ function Dashboard() {
             type="button"
             aria-label="Mode discret"
             onClick={() => profile && saveProfile({ ...profile, hideAmounts: !profile.hideAmounts })}
-            className="tap flex size-11 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground"
+            className="tap flex size-10 items-center justify-center rounded-full bg-elevated text-muted-foreground"
           >
             {profile?.hideAmounts ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
           <button
             type="button"
             aria-label={`Actualiser les cours — ${sinceLabel(lastUpdate)}`}
+            aria-busy={refreshing}
+            disabled={refreshing}
             onClick={() => void refresh()}
-            className="tap flex size-11 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground"
+            className="tap flex size-10 items-center justify-center rounded-full bg-elevated text-muted-foreground disabled:opacity-40"
           >
-            <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className="size-4" />
           </button>
         </div>
       </header>
 
+      {/* Le net, puis ce qui le compose : brut, dettes, plus-values. */}
       <section aria-labelledby="net-worth-title">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p id="net-worth-title" className="text-xs font-medium text-muted-foreground">Patrimoine net</p>
-            <p className="mt-2 font-display text-[3.25rem] leading-none tracking-[-0.06em] sm:text-6xl">{eur(t.net)}</p>
+        <p id="net-worth-title" className="text-xs font-medium text-muted-foreground">Patrimoine net</p>
+        <p className="mt-2 font-display text-[3.25rem] leading-none tracking-[-0.06em] sm:text-6xl">{eur(t.net)}</p>
+        <dl className="mt-4 grid grid-cols-3 gap-3">
+          <div><dt className="text-[11px] text-muted-foreground">Brut</dt><dd className="mt-1 num text-sm font-semibold">{eur(t.actifs)}</dd></div>
+          <div><dt className="text-[11px] text-muted-foreground">Dettes</dt><dd className="mt-1 num text-sm font-semibold">{eur(t.dettes)}</dd></div>
+          <div>
+            <dt className="text-[11px] text-muted-foreground">Plus-values</dt>
+            <dd className={`mt-1 num text-sm font-semibold ${t.gain > 0 ? "text-success" : t.gain < 0 ? "text-destructive" : ""}`}>
+              {t.gain === 0 ? eur(0) : <>{signedEur(t.gain)} <span className="text-[11px] font-normal text-muted-foreground">{pct(gainPct)}</span></>}
+            </dd>
           </div>
-          {t.gain !== 0 && (
-            <span className={`mt-1 inline-flex shrink-0 items-center gap-1 num text-sm font-semibold ${t.gain >= 0 ? "text-success" : "text-destructive"}`}>
-              {t.gain < 0 ? <TrendingDown className="size-3.5" /> : <TrendingUp className="size-3.5" />}
-              {signedEur(t.gain)} ({pct((t.gain / Math.max(1, t.actifs - t.gain)) * 100)})
-            </span>
-          )}
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex items-center gap-1 rounded-lg bg-elevated p-1" aria-label="Période d'évolution">
+        </dl>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex items-center gap-1 rounded-xl bg-elevated p-1" aria-label="Période d'évolution">
             {HISTORY_PERIODS.map((item) => (
               <button
                 key={item}
                 type="button"
                 aria-pressed={period === item}
                 onClick={() => setPeriod(item)}
-                className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${period === item ? "bg-card text-primary" : "text-muted-foreground"}`}
+                className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${period === item ? "bg-card text-foreground" : "text-muted-foreground"}`}
               >
                 {item}
               </button>
             ))}
           </div>
           {periodChange !== null ? (
-            <p className={`num text-xs font-semibold ${periodChange >= 0 ? "text-success" : "text-destructive"}`}>
-              {signedEur(periodChange)} <span className="text-muted-foreground">({pct(periodChangePct)})</span>
+            <p className={`flex items-center gap-1 num text-xs font-semibold ${periodChange >= 0 ? "text-success" : "text-destructive"}`}>
+              {periodChange < 0 ? <TrendingDown className="size-3.5" aria-hidden="true" /> : <TrendingUp className="size-3.5" aria-hidden="true" />}
+              {signedEur(periodChange)} <span className="font-normal text-muted-foreground">{pct(periodChangePct)}</span>
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">Variation de la période</p>
@@ -194,71 +204,71 @@ function Dashboard() {
         <div className="mt-3">
           <NetWorthChart data={chartHistory} />
         </div>
-        <p className="mt-1 text-[11px] text-muted-foreground">{sinceLabel(lastUpdate)}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border pt-4">
-          <div><dt className="text-[11px] text-muted-foreground">Brut</dt><dd className="mt-1 num text-sm font-semibold">{eur(t.actifs)}</dd></div>
-          <div><dt className="text-[11px] text-muted-foreground">Dettes</dt><dd className="mt-1 num text-sm font-semibold">{eur(t.dettes)}</dd></div>
-          <div><dt className="text-[11px] text-muted-foreground">Lignes suivies</dt><dd className="mt-1 num text-sm font-semibold">{assets.length}</dd></div>
-          <div><dt className="text-[11px] text-muted-foreground">Versement mensuel</dt><dd className="mt-1 num text-sm font-semibold">{eur(dca)}</dd></div>
-        </dl>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {refreshing ? "Actualisation des cours…" : sinceLabel(lastUpdate)}
+        </p>
       </section>
 
-      {assets.length > 0 && <AllocationCard assets={assets} realSectors={realSectors} />} 
-
-      {outcome.buffer.months !== undefined && !outcome.buffer.sufficient && (
-        <p className="mt-4 rounded-xl border border-amber/40 bg-amber/10 px-3 py-2.5 text-[11px] text-muted-foreground">
-          Épargne de précaution : {outcome.buffer.months.toFixed(1)} mois sur{" "}
-          {outcome.buffer.threshold} recommandés.
-        </p>
+      {/* Tout ce qui concerne le versement du mois, au même endroit. */}
+      {showMonth && (
+        <section aria-labelledby="month-title">
+          <h2 id="month-title" className="text-sm font-semibold">Ce mois-ci</h2>
+          <div className="mt-2 divide-y divide-border border-y border-border">
+            {dca > 0 && (
+              <Link to="/plan" className="tap flex w-full items-center justify-between gap-3 py-3.5 text-left">
+                <span className="flex items-center gap-2.5 text-sm">
+                  <CalendarCheck className="size-4 text-muted-foreground" aria-hidden="true" />
+                  Plan du mois
+                </span>
+                <span className="flex items-center gap-1 num text-sm font-semibold">
+                  {eur(dca)}
+                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                </span>
+              </Link>
+            )}
+            {due && dca > 0 && (
+              <div className="flex items-center justify-between gap-3 py-3.5">
+                <span className="flex min-w-0 items-center gap-2.5 text-sm">
+                  <BellRing className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  Versement pas encore fait
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!profile) return;
+                    saveProfile({ ...profile, lastContribution: currentMonth() });
+                    toast.success("Versement noté pour ce mois");
+                  }}
+                  className="tap flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                >
+                  <Check className="size-3.5" aria-hidden="true" /> Fait
+                </button>
+              </div>
+            )}
+          </div>
+          {bufferShort && (
+            <Note tone="warning" className="mt-3">
+              Épargne de précaution : {outcome.buffer.months!.toFixed(1)} mois sur{" "}
+              {outcome.buffer.threshold} recommandés.
+            </Note>
+          )}
+        </section>
       )}
 
       <GoalPanel />
 
-      {due && dca > 0 && (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/[0.06] p-4">
-          <BellRing className="size-4 shrink-0 text-primary" />
-          <p className="min-w-0 flex-1 text-[13px] leading-snug">
-            Versement du mois : <span className="font-semibold">{eur(dca)}</span> à placer.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              if (!profile) return;
-              saveProfile({ ...profile, lastContribution: currentMonth() });
-              toast.success("Versement noté pour ce mois");
-            }}
-            className="tap flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground"
-          >
-            <Check className="size-3" /> Fait
-          </button>
-        </div>
-      )}
-
-      {dca > 0 && (
-        <Link
-          to="/plan"
-          className="tap flex w-full items-center justify-between border-y border-border py-4 text-left"
-        >
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <CalendarCheck className="size-4 text-primary" />
-            Ton plan du mois
-          </span>
-          <span className="flex items-center gap-1 num text-xs text-muted-foreground">
-            {eur(dca)}
-            <ChevronRight className="size-4" />
-          </span>
-        </Link>
-      )}
+      {assets.length > 0 && <AllocationCard assets={assets} realSectors={realSectors} />}
 
       {needsBackup && (
-        <p className="mt-4 rounded-xl border border-amber/40 bg-amber/10 px-3 py-2.5 text-[11px] text-muted-foreground">
-          {backupAge === undefined
-            ? "Pense à exporter une sauvegarde (Profil → Tes données)."
-            : `Dernière sauvegarde il y a ${backupAge} j — un export te met à l'abri (Profil).`}
-        </p>
+        <Link to="/profil" className="tap block">
+          <Note tone="warning">
+            {backupAge === undefined
+              ? "Pense à exporter une sauvegarde (Profil, Tes données)."
+              : `Dernière sauvegarde il y a ${backupAge} j : un export te met à l'abri (Profil).`}
+          </Note>
+        </Link>
       )}
-
-</main>
+    </main>
   );
 }
 

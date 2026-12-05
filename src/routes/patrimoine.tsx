@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Plus,
   ChevronRight,
   ClipboardCheck,
   ScanLine,
@@ -50,7 +49,6 @@ function Patrimoine() {
   const [filter, setFilter] = useState<AssetType | "all">("all");
   const [editing, setEditing] = useState<Asset | null>(null);
   const [analyzing, setAnalyzing] = useState<Asset | null>(null);
-  const [creating, setCreating] = useState(false);
   const [pointing, setPointing] = useState(false);
   const [captureImportOpen, setCaptureImportOpen] = useState(false);
   const [shortcutText, setShortcutText] = useState<string | null>(null);
@@ -96,14 +94,14 @@ function Patrimoine() {
           <button
             type="button"
             onClick={() => setCaptureImportOpen(true)}
-            className="tap flex items-center gap-1.5 rounded-lg border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary"
+            className="tap flex items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 text-xs font-semibold text-foreground"
           >
             <ScanLine className="size-3.5" aria-hidden="true" /> Importer
           </button>
           <button
             type="button"
             onClick={() => setPointing(true)}
-            className="tap flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground"
+            className="tap flex items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 text-xs font-semibold text-foreground"
           >
             <ClipboardCheck className="size-3.5" aria-hidden="true" /> Pointage
           </button>
@@ -116,7 +114,7 @@ function Patrimoine() {
         <p className="mt-2 font-display text-3xl tracking-tight text-primary">{eur(t.net)}</p>
       </section>
 
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-elevated p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-elevated p-1">
         {(["actifs", "passifs"] as const).map((s) => (
           <button
             key={s}
@@ -126,8 +124,8 @@ function Patrimoine() {
               setFilter("all");
             }}
             aria-pressed={side === s}
-            className={`rounded-xl py-2.5 text-xs font-semibold transition-colors ${
-              side === s ? "bg-card text-primary" : "text-muted-foreground"
+            className={`rounded-lg py-2.5 text-xs font-semibold transition-colors ${
+              side === s ? "bg-card text-foreground" : "text-muted-foreground"
             }`}
           >
             <div className="capitalize">{s}</div>
@@ -138,16 +136,15 @@ function Patrimoine() {
         ))}
       </div>
 
-      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
+      <div className="no-scrollbar -mx-5 flex gap-1 overflow-x-auto px-5">
         {(["all", ...types] as const).map((ty) => (
           <button
             key={ty}
             type="button"
             onClick={() => setFilter(ty as AssetType | "all")}
-            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs ${
-              filter === ty
-                ? "border-primary bg-primary/12 text-primary"
-                : "border-border text-muted-foreground"
+            aria-pressed={filter === ty}
+            className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              filter === ty ? "bg-elevated text-foreground" : "text-muted-foreground"
             }`}
           >
             {ty === "all" ? "Tout" : TYPE_LABELS[ty as AssetType]}
@@ -155,18 +152,18 @@ function Patrimoine() {
         ))}
       </div>
 
-      <div className="mt-6 space-y-8">
+      <div className="mt-2 space-y-8">
         {groups.map((g) => {
           const sub = g.items.reduce((s, a) => s + Math.abs(assetValue(a)), 0);
           const share = (sub / Math.max(1, side === "actifs" ? t.actifs : t.dettes)) * 100;
           return (
             <section key={g.type} aria-labelledby={`group-${g.type}`}>
               {/* Titre de groupe : sans tuile d'icône, pour ne pas le confondre avec une ligne. */}
-              <div className="mb-2.5 flex items-end justify-between gap-3 px-1">
+              <div className="mb-1 flex items-end justify-between gap-3">
                 <div className="min-w-0">
                   <h2
                     id={`group-${g.type}`}
-                    className="flex items-center gap-2 text-base font-semibold text-primary"
+                    className="flex items-center gap-2 text-base font-semibold"
                   >
                     <CategoryIcon type={g.type} />
                     {TYPE_LABELS[g.type]}
@@ -177,7 +174,7 @@ function Patrimoine() {
                 </div>
                 <span className="num text-base font-semibold">{eur(sub)}</span>
               </div>
-              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="divide-y divide-border border-y border-border">
                 {g.items.map((a) => (
                   <AssetRow
                     key={a.id}
@@ -196,10 +193,8 @@ function Patrimoine() {
           );
         })}
         {!groups.length && (
-          <div className="card-surface flex flex-col items-center gap-2 px-5 py-10 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Landmark className="size-5" aria-hidden="true" />
-            </span>
+          <div className="flex flex-col items-center gap-2 border-y border-border px-5 py-10 text-center">
+            <Landmark className="size-6 text-muted-foreground" aria-hidden="true" />
             <p className="text-sm font-semibold">Aucune ligne pour l&apos;instant</p>
             <p className="text-xs text-muted-foreground">
               Ajoute un actif ou importe une capture pour commencer ton suivi.
@@ -215,27 +210,15 @@ function Patrimoine() {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => setCreating(true)}
-        className="tap mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card py-3 text-sm font-semibold"
-      >
-        <Plus className="size-4" /> Ajouter
-      </button>
-
-      {(editing || creating) && (
+      {editing && (
         <AssetModal
           asset={editing}
           assets={assets}
-          onClose={() => {
-            setEditing(null);
-            setCreating(false);
-          }}
+          onClose={() => setEditing(null)}
           onSave={(a) => {
             upsertAsset(a);
             setEditing(null);
-            setCreating(false);
-            toast.success(editing ? "Ligne enregistrée" : "Ligne ajoutée");
+            toast.success("Ligne enregistrée");
           }}
           onDelete={(id) => {
             removeAsset(id);
@@ -342,16 +325,13 @@ function AssetRow({
   const rembourse = creditSummary?.pctRembourse ?? null;
 
   return (
-    <article className="px-4 py-3.5">
+    <article className="py-3.5">
       <button
         type="button"
         onClick={onOpen}
         className="tap flex w-full flex-col gap-3 text-left transition-transform active:scale-[0.99]"
       >
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-elevated text-muted-foreground">
-            <CategoryIcon type={asset.type} />
-          </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">
               {String(d["name"] ?? d["type"] ?? d["ticker"] ?? "Ligne")}
@@ -368,7 +348,7 @@ function AssetRow({
             </div>
             <div className="num text-[11px] text-muted-foreground">{rawPct(share, 1)}</div>
             {gain !== 0 && (
-              <div className={`num text-[11px] ${gain >= 0 ? "text-primary" : "text-destructive"}`}>
+              <div className={`num text-[11px] ${gain >= 0 ? "text-success" : "text-destructive"}`}>
                 {signedEur(gain)}
               </div>
             )}

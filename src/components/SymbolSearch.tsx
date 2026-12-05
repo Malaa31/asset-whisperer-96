@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Loader2 } from "lucide-react";
+import { Search } from "lucide-react";
 import { searchCatalog, type CatalogEntry } from "@/lib/catalog";
 import { fetchQuote, searchSymbols } from "@/lib/market";
 import { num } from "@/lib/format";
@@ -116,33 +116,23 @@ export function SymbolSearch({
           placeholder={kind === "crypto" ? "Bitcoin, ETH…" : "World, S&P 500, Nvidia, ISIN…"}
           className="h-12 w-full rounded-xl border border-border bg-elevated pl-9 pr-9 text-sm outline-none placeholder:text-muted-foreground focus:border-primary"
         />
-        {loading && (
-          <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-        )}
       </div>
 
-      <ul className="mt-2 space-y-1">
+      <ul className="mt-2 divide-y divide-border" aria-busy={loading}>
         {results.map((r, i) => (
           <li key={r.ticker + i}>
             <button
               type="button"
               onMouseEnter={() => setActive(i)}
               onClick={() => void choose(r)}
-              className={`tap flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left ${
-                i === active ? "border-primary/60 bg-elevated" : "border-transparent bg-card"
+              className={`tap flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left ${
+                i === active ? "bg-elevated" : ""
               }`}
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-semibold">{r.name}</span>
-                  {r.pea && (
-                    <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
-                      PEA
-                    </span>
-                  )}
-                </div>
+                <div className="truncate text-sm font-semibold">{r.name}</div>
                 <div className="mt-0.5 truncate num text-[11px] text-muted-foreground">
-                  {[r.ticker, r.region, r.sector].filter(Boolean).join(", ")}
+                  {[r.ticker, r.pea ? "éligible PEA" : null, r.region, r.sector].filter(Boolean).join(", ")}
                 </div>
               </div>
               <div className="shrink-0 text-right num text-xs">
@@ -155,8 +145,10 @@ export function SymbolSearch({
             </button>
           </li>
         ))}
-        {!results.length && !loading && (
-          <li className="px-1 py-4 text-center text-sm text-muted-foreground">Aucun résultat</li>
+        {!results.length && (
+          <li className="px-1 py-4 text-center text-sm text-muted-foreground">
+            {loading ? "Recherche…" : "Aucun résultat"}
+          </li>
         )}
       </ul>
 

@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useLockScroll } from "@/lib/useLockScroll";
 import { useModalBack } from "@/hooks/useModalBack";
-import { Plus, Trash2, X } from "lucide-react";
+import { Briefcase, CirclePlus, Home, Plus, TrendingUp, Trash2, X, type LucideIcon } from "lucide-react";
 import {
-  INCOME_KIND_EMOJI,
   INCOME_KIND_LABELS,
   type Income,
   type IncomeKind,
@@ -15,6 +14,18 @@ import { rentalIncomeLines, resolveIncomes } from "@/lib/rental";
 import type { Asset } from "@/lib/types";
 
 const KINDS: IncomeKind[] = ["salaire", "locatif", "dividendes", "autre"];
+
+const KIND_ICONS: Record<IncomeKind, LucideIcon> = {
+  salaire: Briefcase,
+  locatif: Home,
+  dividendes: TrendingUp,
+  autre: CirclePlus,
+};
+
+function KindIcon({ kind }: { kind: IncomeKind }) {
+  const Icon = KIND_ICONS[kind];
+  return <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
+}
 
 /** Loyer hors charges à reporter sur un bien depuis le profil. */
 export interface RentUpdate {
@@ -157,21 +168,21 @@ export function IncomeEditor({
           devient son loyer hors charges, compté une seule fois via le cash-flow du bien.
         </p>
 
-        <ul className="mt-5 flex flex-col gap-2">
+        <ul className="mt-5 divide-y divide-border border-y border-border">
           {rows.map((r) => {
             const status = statuses.get(r.id);
             const rental = status && status.kind !== "manual" ? rentals.find((line) => line.id === status.bienId) : undefined;
             const matchedName = status?.kind === "matched" ? rental?.name : undefined;
             return (
-              <li key={r.id} className="rounded-2xl border border-border bg-card p-3">
+              <li key={r.id} className="py-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-base">{INCOME_KIND_EMOJI[r.kind]}</span>
+                  <KindIcon kind={r.kind} />
                   <input
                     value={r.label}
                     onChange={(e) => updateRow(r.id, { label: e.target.value })}
                     placeholder="Intitulé"
                     aria-label="Intitulé du revenu"
-                    className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-elevated px-3 text-sm outline-none focus:border-primary"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-elevated px-3 text-sm outline-none focus:border-primary"
                   />
                   <div className="flex items-center gap-1">
                     <input
@@ -179,7 +190,7 @@ export function IncomeEditor({
                       inputMode="decimal"
                       aria-label={r.bienId ? "Loyer hors charges" : "Montant mensuel"}
                       onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}
-                      className="h-10 w-24 rounded-lg border border-border bg-elevated px-2 text-right num text-sm outline-none focus:border-primary"
+                      className="h-10 w-24 rounded-xl border border-border bg-elevated px-2 text-right num text-sm outline-none focus:border-primary"
                     />
                     <span className="text-xs text-muted-foreground">€</span>
                   </div>
@@ -194,14 +205,14 @@ export function IncomeEditor({
                 </div>
 
                 {r.kind === "locatif" && (
-                  <div className="mt-2 pl-7">
+                  <div className="mt-2 pl-6">
                     {properties.length > 0 && (
                       <label className="block">
                         <span className="sr-only">Bien associé</span>
                         <select
                           value={r.bienId ?? ""}
                           onChange={(e) => linkTo(r, e.target.value)}
-                          className="h-9 w-full rounded-lg border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
+                          className="h-9 w-full rounded-xl border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
                         >
                           <option value="">Aucun bien associé (bien hors de l&apos;app)</option>
                           {properties.map((property) => (
@@ -249,9 +260,9 @@ export function IncomeEditor({
             <p className="mb-2 mt-0.5 text-[11px] text-muted-foreground">
               Chaque bien compte pour son cash-flow : loyer − charges − crédit lié, assurance comprise.
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y divide-border border-y border-border">
               {rentals.map((rent) => (
-                <li key={rent.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-elevated/50 px-3 py-2.5 text-xs">
+                <li key={rent.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                   <span className="min-w-0 truncate text-muted-foreground">
                     {rent.name}
                     <span className="ml-1 text-[10px]">(loyer {eur(rent.loyer)})</span>
@@ -275,9 +286,9 @@ export function IncomeEditor({
                 key={k}
                 type="button"
                 onClick={() => add(k)}
-                className="tap flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-semibold"
+                className="tap flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-semibold"
               >
-                <span>{INCOME_KIND_EMOJI[k]}</span>
+                <KindIcon kind={k} />
                 {INCOME_KIND_LABELS[k]}
                 <Plus className="ml-auto size-3.5 text-muted-foreground" />
               </button>
@@ -296,7 +307,7 @@ export function IncomeEditor({
         <button
           type="button"
           onClick={save}
-          className="tap h-12 w-full rounded-2xl bg-primary text-sm font-bold text-primary-foreground"
+          className="tap h-12 w-full rounded-xl bg-primary text-sm font-bold text-primary-foreground"
         >
           Enregistrer
         </button>

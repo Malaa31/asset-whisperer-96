@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Copy, LockKeyhole, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, Copy, LockKeyhole, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/storage";
 import { useVault } from "@/lib/vault-sync";
@@ -47,37 +47,31 @@ export function VaultSection() {
   };
 
   return (
-    <section className="space-y-4 border-t border-border pt-5" aria-labelledby="vault-title">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
-          <LockKeyhole className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h3 id="vault-title" className="text-sm font-semibold">
-            Coffre chiffré
-          </h3>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Ta sauvegarde est chiffrée sur cet appareil avant d'être envoyée. Ta phrase secrète
-            n'est jamais enregistrée ni transmise.
-          </p>
-        </div>
+    <section className="space-y-4" aria-labelledby="vault-title">
+      <div>
+        <h3 id="vault-title" className="flex items-center gap-2 text-sm font-semibold">
+          <LockKeyhole className="size-4 text-muted-foreground" aria-hidden="true" />
+          Coffre chiffré
+        </h3>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          Ta sauvegarde est chiffrée sur cet appareil avant d'être envoyée. Ta phrase secrète
+          n'est jamais enregistrée ni transmise.
+        </p>
       </div>
 
       {vault.identity ? (
         <>
-          <p
-            className="rounded-xl border border-border bg-elevated p-3 text-xs leading-relaxed"
-            role="status"
-          >
+          <p className="text-xs leading-relaxed" role="status">
             {statusLabel(vault.status, vault.lastSyncAt)}
           </p>
           {vault.conflict && (
             <div
-              className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-4"
+              className="space-y-3 border-y border-border py-4"
               role="alertdialog"
               aria-labelledby="vault-conflict-title"
             >
-              <h4 id="vault-conflict-title" className="text-sm font-semibold">
+              <h4 id="vault-conflict-title" className="flex items-center gap-2 text-sm font-semibold">
+                <AlertTriangle className="size-4 shrink-0 text-amber" aria-hidden="true" />
                 Une version plus récente existe dans le coffre
               </h4>
               <p className="text-xs leading-relaxed text-muted-foreground">
@@ -116,9 +110,9 @@ export function VaultSection() {
             {showCode ? "Masquer le code" : "Ajouter un appareil"}
           </button>
           {showCode && vault.code && (
-            <div className="space-y-2 rounded-xl border border-primary/25 bg-elevated p-3">
+            <div className="space-y-2">
               <p className="text-xs font-semibold">Code de synchronisation</p>
-              <code className="block break-all rounded-lg bg-background p-3 font-mono text-[11px] leading-relaxed">
+              <code className="block break-all rounded-xl bg-elevated p-3 font-mono text-[11px] leading-relaxed">
                 {vault.code}
               </code>
               <button
@@ -192,7 +186,7 @@ export function VaultSection() {
                 className="h-11 w-full rounded-xl border border-border bg-elevated px-3 text-sm outline-none focus:border-primary"
               />
             </label>
-            <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-xs leading-relaxed">
+            <label className="flex items-start gap-2 py-1 text-xs leading-relaxed">
               <input
                 type="checkbox"
                 checked={acknowledged}
@@ -274,7 +268,7 @@ export function VaultCodeForm({
   return (
     <form
       onSubmit={(event) => void restore(event)}
-      className="space-y-3 rounded-xl border border-border bg-elevated p-3"
+      className="space-y-3"
     >
       <label className="block">
         <span className="mb-1 block text-xs text-muted-foreground">Code de synchronisation</span>
@@ -282,7 +276,7 @@ export function VaultCodeForm({
           value={code}
           onChange={(event) => setCode(event.target.value)}
           autoComplete="off"
-          className="h-11 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+          className="h-11 w-full rounded-xl border border-border bg-elevated px-3 font-mono text-xs outline-none focus:border-primary"
         />
       </label>
       <label className="block">
@@ -292,20 +286,20 @@ export function VaultCodeForm({
           autoComplete="current-password"
           value={passphrase}
           onChange={(event) => setPassphrase(event.target.value)}
-          className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+          className="h-11 w-full rounded-xl border border-border bg-elevated px-3 text-sm outline-none focus:border-primary"
         />
       </label>
       <button
         type="submit"
         disabled={busy || !code || !passphrase}
-        className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 py-3 text-sm font-semibold disabled:opacity-40"
+        className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-semibold disabled:opacity-40"
       >
         <Check className="size-4" aria-hidden="true" />{" "}
         {busy ? "Restauration…" : "Restaurer les données"}
       </button>
       {showReplacementConfirmation && (
         <div
-          className="space-y-3 rounded-xl border border-destructive/40 bg-background p-3"
+          className="space-y-3 border-y border-border py-3"
           role="alertdialog"
           aria-labelledby="vault-restore-warning"
         >

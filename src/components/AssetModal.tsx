@@ -8,7 +8,7 @@ import {
   type TriangleKey,
   type TriangleValues,
 } from "./AmountTriangle";
-import { X, Trash2, RefreshCw, ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
+import { X, Trash2, RefreshCw, ArrowLeft, ChevronDown, ChevronUp, ChevronRight } from "lucide-react";
 import {
   Landmark,
   ShieldCheck,
@@ -347,8 +347,8 @@ export function AssetModal({
         )}
 
         {!type && (
-          <div className="grid grid-cols-2 gap-3">
-            {TYPE_CARDS.map(({ type: t, Icon, color }) => (
+          <div className="divide-y divide-border border-y border-border">
+            {TYPE_CARDS.map(({ type: t, Icon }) => (
               <button
                 key={t}
                 type="button"
@@ -356,10 +356,11 @@ export function AssetModal({
                   setType(t);
                   setMode(t === "pea" || t === "crypto" ? "search" : "manual");
                 }}
-                className="tap card-surface flex flex-col items-start gap-3 p-4 text-left"
+                className="tap flex w-full items-center gap-3 py-3.5 text-left"
               >
-                <Icon className={`size-5 ${color}`} />
-                <span className="text-sm font-semibold">{TYPE_LABELS[t]}</span>
+                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span className="flex-1 text-sm font-semibold">{TYPE_LABELS[t]}</span>
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -372,8 +373,9 @@ export function AssetModal({
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
+                aria-pressed={mode === m}
                 className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-                  mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                  mode === m ? "bg-card text-foreground" : "text-muted-foreground"
                 }`}
               >
                 {m === "search" ? "Recherche" : "Manuel"}
@@ -470,10 +472,11 @@ export function AssetModal({
                 type="button"
                 onClick={() => void refreshPrice()}
                 disabled={!data["ticker"] || fetching}
-                className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 py-2.5 text-sm font-semibold text-primary disabled:opacity-40"
+                aria-busy={fetching}
+                className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold disabled:opacity-40"
               >
-                <RefreshCw className={`size-4 ${fetching ? "animate-spin" : ""}`} />
-                Récupérer le prix
+                <RefreshCw className="size-4" aria-hidden="true" />
+                {fetching ? "Récupération du prix…" : "Récupérer le prix"}
               </button>
             )}
 

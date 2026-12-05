@@ -24,6 +24,7 @@ import {
 import { daysSinceBackup, exportBackup, restoreBackup } from "@/lib/backup";
 import { useVault } from "@/lib/vault-sync";
 import { VaultSection } from "@/components/VaultSection";
+import { Note } from "@/components/Note";
 
 export const Route = createFileRoute("/profil")({
   head: () => ({
@@ -96,13 +97,14 @@ function ProfilPage() {
   const backupAge = daysSinceBackup(profile);
 
   return (
-    <main className="flex flex-col gap-4 px-5 pb-8 pt-7">
-      <header className="mb-1">
+    <main className="flex flex-col gap-8 px-5 pb-8 pt-7">
+      <header>
         <h1 className="font-display text-2xl leading-tight tracking-tight">Profil</h1>
       </header>
 
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Informations personnelles</h2>
+      {/* Qui tu es et ce que tu gagnes. */}
+      <section className="space-y-4" aria-labelledby="me-title">
+        <h2 id="me-title" className="text-sm font-semibold">Toi</h2>
         <Row label="Prénom" value={profile.name} onChange={(v) => update({ name: v })} />
         <Row
           label="Âge"
@@ -115,107 +117,112 @@ function ProfilPage() {
           value={profile.profession}
           onChange={(v) => update({ profession: v })}
         />
-      </section>
-
-      <button
-        type="button"
-        onClick={() => setEditingIncome(true)}
-        className="tap flex w-full items-center justify-between border-t border-border pt-5 text-left"
-      >
-        <span>
-          <span className="block text-sm font-semibold">Mes revenus</span>
-          <span className="mt-0.5 block text-[11px] text-muted-foreground">
-            {incomeLabels.length ? incomeLabels.join(", ") : "Salaire, locatif, dividendes…"}
-          </span>
-        </span>
-        <span className="flex items-center gap-1 num text-xs text-muted-foreground">
-          {eur(effectiveIncomeMonthly(profile, assets))}/mois
-          <ChevronRight className="size-4" />
-        </span>
-      </button>
-
-      <section className="border-t border-border pt-5">
-        <h2 className="text-sm font-semibold">Profil de risque</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {(Object.keys(TARGET_ALLOCATIONS) as RiskProfile[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => update({ riskProfile: r })}
-              className={`tap rounded-xl border px-3 py-2.5 text-xs font-semibold ${
-                profile.riskProfile === r
-                  ? "border-primary bg-primary/12 text-primary"
-                  : "border-border text-muted-foreground"
-              }`}
-            >
-              {RISK_LABELS[r]}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t border-border pt-5">
-        <div className="flex items-center justify-between gap-3">
-          <span>
-            <span className="block text-sm font-semibold">Rappel de versement</span>
-            <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
-              Un rappel en début de mois pour placer ton versement.
+        <button
+          type="button"
+          onClick={() => setEditingIncome(true)}
+          className="tap flex w-full items-center justify-between gap-3 border-y border-border py-3.5 text-left"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Mes revenus</span>
+            <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+              {incomeLabels.length ? incomeLabels.join(", ") : "Salaire, locatif, dividendes…"}
             </span>
           </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(profile.monthlyReminder)}
-            onClick={() => void toggleReminder()}
-            className={`tap relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-              profile.monthlyReminder ? "bg-primary" : "bg-elevated"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 size-6 rounded-full bg-card shadow transition-all ${
-                profile.monthlyReminder ? "left-[1.375rem]" : "left-0.5"
-              }`}
-            />
-          </button>
-        </div>
-        {profile.monthlyReminder && (
-          <p className="mt-3 rounded-xl bg-elevated p-3 text-[11px] leading-relaxed text-muted-foreground">
-            {notifState === "granted"
-              ? "Notification activée. Sur iPhone, elle n'arrive que si l'app est installée sur l'écran d'accueil (Partager → Sur l'écran d'accueil)."
-              : "Le rappel s'affiche dans l'app. Pour une notification système, autorise-la ci-dessus depuis ton navigateur."}
-          </p>
-        )}
+          <span className="flex shrink-0 items-center gap-1 num text-xs text-muted-foreground">
+            {eur(effectiveIncomeMonthly(profile, assets))}/mois
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </span>
+        </button>
       </section>
 
-      <section className="border-t border-border pt-5">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">Tes données</h2>
-          <span className="text-[10px] text-muted-foreground">{BUILD_VERSION}</span>
+      {/* Comment tu investis. */}
+      <section className="space-y-4" aria-labelledby="invest-title">
+        <h2 id="invest-title" className="text-sm font-semibold">Investissement</h2>
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground">Profil de risque</p>
+          <div className="grid grid-cols-4 gap-1 rounded-xl bg-elevated p-1">
+            {(Object.keys(TARGET_ALLOCATIONS) as RiskProfile[]).map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={profile.riskProfile === r}
+                onClick={() => update({ riskProfile: r })}
+                className={`tap rounded-lg px-1 py-2 text-xs font-semibold transition-colors ${
+                  profile.riskProfile === r ? "bg-card text-foreground" : "text-muted-foreground"
+                }`}
+              >
+                {RISK_LABELS[r]}
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          {vault.identity
-            ? "Stocké sur cet appareil, avec une copie chiffrée dans ton coffre. "
-            : "Tout est stocké sur cet appareil. "}
-          {backupAge === undefined
-            ? "Aucune sauvegarde exportée pour l'instant."
-            : `Dernier export il y a ${backupAge} jour${backupAge > 1 ? "s" : ""}.`}{" "}
-          Exporte un fichier pour changer d'appareil ou te prémunir d'une perte.
-        </p>
-        <div className="mt-3 space-y-2">
-          <button
-            type="button"
-            onClick={() => exportBackup()}
-            className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold"
-          >
-            <Download className="size-4" /> Exporter une sauvegarde
-          </button>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold"
-          >
-            <Upload className="size-4" /> Importer une sauvegarde
-          </button>
+
+        <div className="border-y border-border py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-semibold">Rappel de versement</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                Un rappel en début de mois pour placer ton versement.
+              </span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(profile.monthlyReminder)}
+              onClick={() => void toggleReminder()}
+              className={`tap relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                profile.monthlyReminder ? "bg-primary" : "bg-elevated"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 size-6 rounded-full bg-foreground transition-[left] ${
+                  profile.monthlyReminder ? "left-[1.375rem]" : "left-0.5"
+                }`}
+              />
+            </button>
+          </div>
+          {profile.monthlyReminder && (
+            <Note className="mt-3">
+              {notifState === "granted"
+                ? "Notification activée. Sur iPhone, elle n'arrive que si l'app est installée sur l'écran d'accueil (Partager → Sur l'écran d'accueil)."
+                : "Le rappel s'affiche dans l'app. Pour une notification système, autorise-la ci-dessus depuis ton navigateur."}
+            </Note>
+          )}
+        </div>
+      </section>
+
+      {/* Sauvegarde fichier, coffre chiffré et remise à zéro : tout ce qui touche aux données. */}
+      <section className="space-y-6" aria-labelledby="data-title">
+        <div>
+          <div className="flex items-baseline justify-between">
+            <h2 id="data-title" className="text-sm font-semibold">Tes données</h2>
+            <span className="text-[10px] text-muted-foreground">{BUILD_VERSION}</span>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            {vault.identity
+              ? "Stocké sur cet appareil, avec une copie chiffrée dans ton coffre. "
+              : "Tout est stocké sur cet appareil. "}
+            {backupAge === undefined
+              ? "Aucune sauvegarde exportée pour l'instant."
+              : `Dernier export il y a ${backupAge} jour${backupAge > 1 ? "s" : ""}.`}{" "}
+            Exporte un fichier pour changer d'appareil ou te prémunir d'une perte.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => exportBackup()}
+              className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold"
+            >
+              <Download className="size-4" aria-hidden="true" /> Exporter
+            </button>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold"
+            >
+              <Upload className="size-4" aria-hidden="true" /> Importer
+            </button>
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -227,21 +234,21 @@ function ProfilPage() {
               e.target.value = "";
             }}
           />
-          {importMsg && <p className="text-[11px] text-destructive">{importMsg}</p>}
+          {importMsg && <p className="mt-2 text-[11px] text-destructive">{importMsg}</p>}
         </div>
+
+        <VaultSection />
+
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm("Effacer toutes les données de cet appareil ? Pense à exporter une sauvegarde avant.")) reset();
+          }}
+          className="tap flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/40 py-3 text-sm font-semibold text-destructive"
+        >
+          <RotateCcw className="size-4" aria-hidden="true" /> Tout réinitialiser
+        </button>
       </section>
-
-      <VaultSection />
-
-      <button
-        type="button"
-        onClick={() => {
-          if (window.confirm("Effacer toutes les données de cet appareil ? Pense à exporter une sauvegarde avant.")) reset();
-        }}
-        className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/40 py-3 text-sm font-semibold text-destructive"
-      >
-        <RotateCcw className="size-4" /> Tout réinitialiser
-      </button>
 
       {editingIncome && (
         <IncomeEditor

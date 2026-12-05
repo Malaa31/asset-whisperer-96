@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, Pencil, Plus, Target, X } from "lucide-react";
+import { ChevronRight, CircleCheck, Pencil, Plus, Target, X } from "lucide-react";
 import { useApp } from "@/lib/storage";
 import { eur, rawPct } from "@/lib/format";
 import {
@@ -54,7 +54,7 @@ export function GoalPanel() {
   const sentence = !goal
     ? ""
     : progress >= 100
-      ? "Objectif atteint 🎉"
+      ? "Objectif atteint."
       : cross !== undefined && cross <= 0
         ? "À portée immédiate."
         : cross !== undefined
@@ -65,45 +65,52 @@ export function GoalPanel() {
 
   return (
     <>
-      {goal ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="tap card-surface mt-4 block w-full p-4 text-left"
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <Target className="size-4 text-amber" />
-              {goal.label}
+      <section aria-labelledby="goal-title">
+        <h2 id="goal-title" className="text-sm font-semibold">Objectif</h2>
+        {goal ? (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="tap mt-2 block w-full border-y border-border py-4 text-left"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2.5 text-sm font-semibold">
+                {progress >= 100 ? (
+                  <CircleCheck className="size-4 text-success" aria-hidden="true" />
+                ) : (
+                  <Target className="size-4 text-muted-foreground" aria-hidden="true" />
+                )}
+                {goal.label}
+              </span>
+              <span className="flex items-center gap-1 num text-xs text-muted-foreground">
+                {rawProgress < 0 ? "—" : rawPct(progress)}
+                <ChevronRight className="size-4" />
+              </span>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
+              <div
+                className="h-full rounded-full bg-amber transition-all duration-700"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{sentence}</p>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEditing("new")}
+            className="tap mt-2 flex w-full items-center justify-between border-y border-border py-4 text-left"
+          >
+            <span className="flex items-center gap-2.5 text-sm font-semibold">
+              <Target className="size-4 text-muted-foreground" aria-hidden="true" />
+              Fixe-toi un cap
             </span>
-            <span className="flex items-center gap-1 num text-xs text-muted-foreground">
-              {rawProgress < 0 ? "—" : rawPct(progress)}
-              <ChevronRight className="size-4" />
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Plus className="size-3.5" /> Objectif
             </span>
-          </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
-            <div
-              className="h-full rounded-full bg-amber transition-all duration-700"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">{sentence}</p>
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="tap card-surface mt-4 flex w-full items-center justify-between p-4 text-left"
-        >
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <Target className="size-4 text-amber" />
-            Fixe-toi un cap
-          </span>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Plus className="size-3.5" /> Objectif
-          </span>
-        </button>
-      )}
+          </button>
+        )}
+      </section>
 
       {open && goal && (
         <div className="mobile-sheet fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[480px] flex-col overflow-hidden bg-background">
@@ -135,10 +142,8 @@ export function GoalPanel() {
                     key={g.id}
                     type="button"
                     onClick={() => persist(goals, g.id)}
-                    className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs ${
-                      g.id === goal.id
-                        ? "border-primary bg-primary/12 text-primary"
-                        : "border-border text-muted-foreground"
+                    className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      g.id === goal.id ? "bg-elevated text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     {g.label}

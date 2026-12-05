@@ -55,9 +55,9 @@ export function ImportLoanReview({
   onChange: (id: string, patch: Partial<LoanDraft>) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col divide-y divide-border border-y border-border">
       {warnings.length > 0 && (
-        <div className="rounded-xl border border-amber/40 bg-amber/10 p-3 text-xs leading-relaxed text-amber" role="note">
+        <div className="flex flex-col gap-1 py-3 text-xs leading-relaxed text-amber" role="note">
           {warnings.map((warning) => (
             <p key={warning}>{warning}</p>
           ))}
@@ -86,7 +86,7 @@ function LoanCard({
   const source = (key: keyof LoanImport["sources"]) => pret.sources[key];
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <article className="flex flex-col gap-3 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">{pret.type}</p>
@@ -112,8 +112,8 @@ function LoanCard({
       </div>
 
       {pret.paliers && pret.paliers.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+        <div className="flex flex-col gap-2 border-y border-border py-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold">
             <Layers className="size-3.5" aria-hidden="true" /> Paliers déduits
           </p>
           {pret.paliersExplication && <p className="text-xs leading-relaxed text-muted-foreground">{pret.paliersExplication}</p>}
@@ -143,7 +143,7 @@ function LoanCard({
           <select
             value={row.action}
             onChange={(event) => onChange({ action: event.target.value as ImportAction })}
-            className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
+            className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-sm outline-none focus:border-primary"
           >
             <option value="update" disabled={!row.assetId}>Mettre à jour</option>
             <option value="create">Créer</option>
@@ -162,7 +162,7 @@ function LoanCard({
                 bienId: asset ? String(asset.data["bienId"] ?? "") : row.bienId,
               });
             }}
-            className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
+            className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
           >
             <option value="">Aucun — créer un crédit</option>
             {credits.map((asset) => (
@@ -179,7 +179,7 @@ function LoanCard({
           <select
             value={row.bienId}
             onChange={(event) => onChange({ bienId: event.target.value })}
-            className="h-10 w-full rounded-lg border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
+            className="h-10 w-full rounded-xl border border-border bg-elevated px-2 text-xs outline-none focus:border-primary"
           >
             <option value="">Aucun</option>
             {biens.map((asset) => (
@@ -191,7 +191,7 @@ function LoanCard({
         </label>
       )}
       {matched && row.action === "update" && (
-        <p className="rounded-lg bg-elevated px-3 py-2 text-[11px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           Capital restant {formatEuros(remainingCapital(matched.data))} → {formatEuros(parseFrenchNumber(row.refCapital))}
         </p>
       )}
@@ -207,7 +207,7 @@ function LoanCard({
         </ul>
       )}
       {pret.avertissements.length > 0 && (
-        <div className="flex flex-col gap-1 rounded-lg border border-amber/40 bg-amber/10 p-3 text-xs leading-relaxed text-amber" role="note">
+        <div className="flex flex-col gap-1 text-xs leading-relaxed text-amber" role="note">
           {pret.avertissements.map((warning) => (
             <p key={warning}>{warning}</p>
           ))}
@@ -249,7 +249,7 @@ function Field({
         value={value}
         inputMode={type === "month" ? undefined : inputMode}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-border bg-elevated px-2.5 text-sm outline-none focus:border-primary"
+        className="h-10 w-full rounded-xl border border-border bg-elevated px-2.5 text-sm outline-none focus:border-primary"
       />
     </label>
   );

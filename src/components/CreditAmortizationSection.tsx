@@ -4,6 +4,7 @@ import { LoanDetails } from "@/components/LoanDetails";
 import { eur } from "@/lib/format";
 import { isAutomaticLoan, loanSummary, remainingCapital } from "@/lib/loans";
 import type { Asset } from "@/lib/types";
+import { Note } from "./Note";
 
 type TierDraft = { debutMois: string; mensualite: string };
 
@@ -70,7 +71,7 @@ export function CreditAmortizationSection({
         </select>
       </label>
 
-      <section className="rounded-2xl border border-border bg-card p-4">
+      <section className="border-y border-border py-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">Amortissement automatique</h3>
           <span className={`text-[11px] font-medium ${automatic ? "text-foreground" : "text-amber"}`}>
@@ -117,7 +118,7 @@ export function CreditAmortizationSection({
         </div>
 
         {automatic ? (
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-elevated px-3 py-2.5">
+          <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
             <span className="text-xs text-muted-foreground">Capital restant calculé</span>
             <span className="num text-sm font-semibold text-primary">{eur(remainingCapital(data))}</span>
           </div>
@@ -149,7 +150,7 @@ export function CreditAmortizationSection({
                 const nextMonth = Math.max(0, ...tiers.map((tier) => Number(tier.debutMois) || 0)) + 1;
                 updateTiers([...tiers, { debutMois: String(nextMonth), mensualite: "0" }]);
               }}
-              className="tap flex shrink-0 items-center gap-1 rounded-lg border border-primary/30 px-2.5 py-2 text-[11px] font-semibold text-primary"
+              className="tap flex shrink-0 items-center gap-1 rounded-lg bg-elevated px-2.5 py-2 text-[11px] font-semibold text-foreground"
             >
               <Plus className="size-3.5" /> Ajouter un palier
             </button>
@@ -173,7 +174,7 @@ export function CreditAmortizationSection({
                     type="button"
                     aria-label={`Supprimer le palier ${index + 1}`}
                     onClick={() => updateTiers(tiers.filter((_, i) => i !== index))}
-                    className="tap mb-1 flex size-9 items-center justify-center rounded-lg text-destructive"
+                    className="tap mb-1 flex size-9 items-center justify-center rounded-full text-destructive"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -228,25 +229,25 @@ function ManualPaymentStatus({ data }: { data: Record<string, string> }) {
   const summary = loanSummary(data);
   if (summary.mensualiteEstimee) {
     return (
-      <p className="col-span-2 rounded-xl bg-elevated px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+      <Note className="col-span-2">
         Mensualité estimée : <span className="num font-semibold text-foreground">{eur(summary.mensualiteActuelle)}/mois</span>{" "}
         (capital restant, taux, durée). Saisis la vraie mensualité pour un cash-flow exact. Le capital restant
         baissera ensuite à chaque prélèvement.
-      </p>
+      </Note>
     );
   }
   if (summary.restant > 0 && !summary.mensualiteManquante) {
     return (
-      <p className="col-span-2 rounded-xl bg-elevated px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+      <Note className="col-span-2">
         Le capital restant baissera automatiquement à chaque prélèvement, du montant de la part capital.
-      </p>
+      </Note>
     );
   }
   if (summary.mensualiteManquante) {
     return (
-      <p className="col-span-2 rounded-xl border border-amber/40 bg-amber/10 px-3 py-2.5 text-[11px] leading-relaxed text-amber">
+      <Note tone="warning" className="col-span-2">
         Mensualité inconnue : saisis-la, ou indique la durée restante et le taux. Sinon le bien financé affiche un cash-flow surestimé.
-      </p>
+      </Note>
     );
   }
   return null;

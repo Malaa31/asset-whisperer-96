@@ -127,11 +127,11 @@ export function QuickUpdate({
             un bien ou un crédit.
           </p>
         )}
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-4 divide-y divide-border border-y border-border">
           {rows.map((r, i) => (
             <li
               key={`${r.assetId}:${r.key}`}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
+              className="flex items-center gap-3 py-2.5"
             >
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm">{r.label}</div>
@@ -146,7 +146,7 @@ export function QuickUpdate({
                       rs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)),
                     )
                   }
-                  className="h-10 w-28 rounded-lg border border-border bg-elevated px-2 text-right num text-sm outline-none focus:border-primary"
+                  className="h-10 w-28 rounded-xl border border-border bg-elevated px-2 text-right num text-sm outline-none focus:border-primary"
                 />
                 <span className="text-xs text-muted-foreground">€</span>
               </div>

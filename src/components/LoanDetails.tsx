@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { eur, rawPct } from "@/lib/format";
 import { buildSchedule, isAutomaticLoan, loanSummary, type LoanData } from "@/lib/loans";
+import { Note } from "./Note";
 
 /**
  * Suivi d'un crédit, automatique ou saisi à la main : capital restant,
@@ -24,7 +25,7 @@ export function LoanDetails({ credit }: { credit: LoanData }) {
   const next = summary.prochainPrelevement;
 
   return (
-    <section className="rounded-xl border border-border bg-elevated/50 p-4">
+    <section>
       <h3 className="text-sm font-semibold">Suivi du crédit</h3>
       <dl className="mt-3 grid grid-cols-2 gap-3">
         <Summary label="Capital restant" value={eur(summary.restant)} accent />
@@ -48,7 +49,7 @@ export function LoanDetails({ credit }: { credit: LoanData }) {
       </dl>
 
       {next && (
-        <p className="mt-3 rounded-lg bg-card p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
           Prochain prélèvement le <span className="text-foreground">{formatDebit(next.date, next.jour)}</span> :{" "}
           <span className="num font-semibold text-foreground">{eur(next.echeance)}</span>, soit {eur(next.interets)} d&apos;intérêts et{" "}
           {eur(next.capital)} de capital
@@ -61,27 +62,27 @@ export function LoanDetails({ credit }: { credit: LoanData }) {
         </p>
       )}
       {summary.soldeNonAmorti > 0 && (
-        <p role="note" className="mt-3 rounded-lg border border-amber/40 bg-amber/10 p-2.5 text-[11px] leading-relaxed text-amber">
+        <Note tone="warning" className="mt-3">
           Il resterait {eur(summary.soldeNonAmorti)} à rembourser après la dernière échéance : vérifie la mensualité, le taux
           ou les paliers.
-        </p>
+        </Note>
       )}
 
       {years.length > 0 && (
         <div className="mt-4 border-t border-border pt-3">
           <h4 className="mb-2 text-xs font-semibold">Échéancier par année</h4>
-          <div className="flex flex-col gap-2">
+          <div className="divide-y divide-border border-y border-border">
             {years.map(([year, rows]) => (
-              <details key={year} className="overflow-hidden rounded-lg border border-border bg-card" open={year === defaultOpenYear}>
-                <summary className="tap cursor-pointer px-3 py-2 text-xs font-semibold">
+              <details key={year} open={year === defaultOpenYear}>
+                <summary className="tap cursor-pointer py-2.5 text-xs font-semibold">
                   {year}{" "}
                   <span className="ml-1 font-normal text-muted-foreground">
                     ({rows.length} échéances · {eur(rows.reduce((sum, row) => sum + row.interets, 0))} d&apos;intérêts)
                   </span>
                 </summary>
-                <div className="max-h-64 overflow-auto border-t border-border">
+                <div className="max-h-64 overflow-auto">
                   <table className="w-full min-w-[420px] text-[10px]">
-                    <thead className="sticky top-0 bg-card text-muted-foreground">
+                    <thead className="sticky top-0 bg-background text-muted-foreground">
                       <tr>
                         <th className="px-2 py-2 text-left font-medium">Mois</th>
                         <th className="px-2 py-2 text-right font-medium">Échéance</th>

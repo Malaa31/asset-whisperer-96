@@ -3,6 +3,7 @@ import { isAutomaticLoan, loanSummary } from "@/lib/loans";
 import { n } from "@/lib/calc";
 import { creditsForProperty, rentalSummary } from "@/lib/rental";
 import type { Asset } from "@/lib/types";
+import { Note } from "./Note";
 
 export function PropertyDetails({
   property,
@@ -30,7 +31,7 @@ export function PropertyDetails({
   return (
     <section
       aria-label={`Détails du bien ${propertyName}`}
-      className={`rounded-xl border border-border bg-elevated/50 ${compact ? "mt-3 p-3" : "mt-1 p-4"}`}
+      className={compact ? "mt-3 border-t border-border pt-3" : "mt-1"}
     >
       <h3 className="text-xs font-semibold text-muted-foreground">Situation du bien</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
@@ -46,16 +47,16 @@ export function PropertyDetails({
       </dl>
 
       {missing.length > 0 && (
-        <p role="note" className="mt-3 rounded-lg border border-amber/40 bg-amber/10 p-2.5 text-[11px] leading-relaxed text-amber">
+        <Note tone="warning" className="mt-3">
           Mensualité inconnue pour {quoteList(missing)} : ouvre le crédit et saisis la mensualité (ou la durée restante et le taux).
           En attendant, le cash-flow ci-dessous est surestimé.
-        </p>
+        </Note>
       )}
       {estimated.length > 0 && (
-        <p role="note" className="mt-3 rounded-lg bg-elevated p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <Note className="mt-3">
           Mensualité estimée pour {quoteList(estimated)} à partir du capital restant, du taux et de la durée. Saisis la vraie
           mensualité pour un cash-flow exact.
-        </p>
+        </Note>
       )}
 
       {rent && (

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, FileImage, LoaderCircle, ScanText, ShieldCheck } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Check, ClipboardPaste, FileImage, ScanText, ShieldCheck } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -438,7 +437,7 @@ export function ImportCaptures({
     <Sheet open={open} onOpenChange={close}>
       <SheetContent
         side="bottom"
-        className="inset-x-0 bottom-0 left-1/2 flex h-[94dvh] w-full max-w-2xl -translate-x-1/2 flex-col overflow-hidden rounded-t-3xl border border-border bg-background p-0"
+        className="inset-x-0 bottom-0 left-1/2 flex h-[94dvh] w-full max-w-2xl -translate-x-1/2 flex-col overflow-hidden rounded-t-xl border border-border bg-background p-0"
       >
         <SheetHeader className="shrink-0 border-b border-border px-5 pb-4 pt-5 text-left">
           <SheetTitle className="pr-8 font-display text-xl">Importer depuis une capture</SheetTitle>
@@ -452,12 +451,10 @@ export function ImportCaptures({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {stage === "choose" ? (
             <div className="flex flex-col gap-5">
-              <Alert className="border-primary/30 bg-primary/5 text-foreground">
-                <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-                <AlertDescription className="text-xs leading-relaxed text-muted-foreground">
-                  {PRIVACY_NOTE}
-                </AlertDescription>
-              </Alert>
+              <p className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
+                <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden="true" />
+                <span>{PRIVACY_NOTE}</span>
+              </p>
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-xs font-medium text-muted-foreground">
                   Ce que montre la capture
@@ -469,7 +466,7 @@ export function ImportCaptures({
                       type="button"
                       aria-pressed={kind === option.value}
                       onClick={() => setKind(option.value)}
-                      className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${kind === option.value ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+                      className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${kind === option.value ? "bg-card text-foreground" : "text-muted-foreground"}`}
                     >
                       {option.label}
                     </button>
@@ -482,13 +479,13 @@ export function ImportCaptures({
                 </p>
               </fieldset>
               <div className="grid grid-cols-2 gap-1 rounded-xl bg-elevated p-1" role="group" aria-label="Méthode d’import">
-                <button type="button" aria-pressed={inputMode === "image"} onClick={() => setInputMode("image")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${inputMode === "image" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}><FileImage className="size-4" aria-hidden="true" /> Captures</button>
-                <button type="button" aria-pressed={inputMode === "text"} onClick={() => setInputMode("text")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${inputMode === "text" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}><ClipboardPaste className="size-4" aria-hidden="true" /> Texte collé</button>
+                <button type="button" aria-pressed={inputMode === "image"} onClick={() => setInputMode("image")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${inputMode === "image" ? "bg-card text-foreground" : "text-muted-foreground"}`}><FileImage className="size-4" aria-hidden="true" /> Captures</button>
+                <button type="button" aria-pressed={inputMode === "text"} onClick={() => setInputMode("text")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${inputMode === "text" ? "bg-card text-foreground" : "text-muted-foreground"}`}><ClipboardPaste className="size-4" aria-hidden="true" /> Texte collé</button>
               </div>
               <ShortcutHelp />
               {inputMode === "image" ? (
-                <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border border-dashed border-primary/50 bg-card px-5 py-8 text-center transition-colors hover:bg-primary/5">
-                  <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><FileImage className="size-5" aria-hidden="true" /></span>
+                <label className="flex cursor-pointer flex-col items-center gap-3 rounded-xl border border-dashed border-border px-5 py-8 text-center transition-colors hover:bg-elevated">
+                  <FileImage className="size-6 text-muted-foreground" aria-hidden="true" />
                   <span className="text-sm font-semibold">Choisir 1 à 8 captures</span>
                   <span className="text-xs leading-relaxed text-muted-foreground">Lues sur ton téléphone, en pleine résolution</span>
                   <input type="file" accept="image/*" multiple className="sr-only" disabled={busy} onChange={(event) => { void selectCaptures(event.currentTarget.files); event.currentTarget.value = ""; }} />
@@ -497,25 +494,25 @@ export function ImportCaptures({
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="position-import-text" className="text-sm font-semibold">Texte de la capture</label>
-                    <button type="button" onClick={() => void pasteFromClipboard()} disabled={busy} className="tap flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-primary">
+                    <button type="button" onClick={() => void pasteFromClipboard()} disabled={busy} className="tap flex items-center gap-1.5 rounded-lg bg-elevated px-2.5 py-1.5 text-xs font-semibold text-foreground">
                       <ClipboardPaste className="size-3.5" aria-hidden="true" /> Coller
                     </button>
                   </div>
-                  <textarea id="position-import-text" value={pastedText} onChange={(event) => setPastedText(event.target.value)} rows={8} disabled={busy} className="w-full resize-y rounded-xl border border-border bg-card px-3 py-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" placeholder="Colle ici le texte de tes positions, de ton livret ou de ton crédit…" />
+                  <textarea id="position-import-text" value={pastedText} onChange={(event) => setPastedText(event.target.value)} rows={8} disabled={busy} className="w-full resize-y rounded-xl border border-border bg-elevated px-3 py-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" placeholder="Colle ici le texte de tes positions, de ton livret ou de ton crédit…" />
                   <p className="text-xs leading-relaxed text-muted-foreground">Sur iPhone : ouvre la capture dans Photos, maintiens le doigt sur le texte, Tout sélectionner, Copier, puis colle ici. Plusieurs captures : sépare-les par une ligne « {CAPTURE_MARKER} ».</p>
                 </div>
               )}
               {busy && !extraction && (
-                <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground" role="status">
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> {progress || (inputMode === "image" ? "Préparation des captures…" : "Lecture du texte…")}
+                <p className="text-center text-xs text-muted-foreground" role="status">
+                  {progress || (inputMode === "image" ? "Préparation des captures…" : "Lecture du texte…")}
                 </p>
               )}
               {captures.length > 0 && (
-                <div className="flex flex-col gap-2" aria-label="Captures sélectionnées">
+                <div className="divide-y divide-border border-y border-border" aria-label="Captures sélectionnées">
                   {captures.map((capture, index) => (
                     <div
                       key={`${capture.name}-${index}`}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
+                      className="flex items-center gap-3 py-2.5"
                     >
                       <img
                         src={capture.dataUrl}
@@ -541,7 +538,7 @@ export function ImportCaptures({
                 onClick={() => void analyze()}
                 className="tap flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-40"
               >
-                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
+                <ScanText className="size-4" aria-hidden="true" />
                 {busy ? "Lecture en cours…" : inputMode === "image" ? "Analyser les captures" : "Analyser le texte"}
               </button>
             </div>
@@ -555,7 +552,7 @@ export function ImportCaptures({
                   </p>
                 </div>
               </div>
-              {notice && <p className="rounded-lg bg-elevated px-3 py-2 text-xs text-muted-foreground" role="status">{notice}</p>}
+              {notice && <p className="text-xs text-muted-foreground" role="status">{notice}</p>}
               <ImportLoanReview
                 rows={loanRows}
                 assets={assets}
@@ -565,7 +562,7 @@ export function ImportCaptures({
             </div>
           ) : extraction ? (
             <div className="flex flex-col gap-4">
-              {notice && <p className="rounded-lg bg-elevated px-3 py-2 text-xs text-muted-foreground" role="status">{notice}</p>}
+              {notice && <p className="text-xs text-muted-foreground" role="status">{notice}</p>}
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold">Vérification manuelle</p>
@@ -705,7 +702,7 @@ function ShortcutHelp() {
     `« Encoder en URL » le texte combiné, puis « Ouvrir les URL » avec : ${origin}/patrimoine#import= suivi du texte encodé.`,
   ];
   return (
-    <details className="rounded-xl border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+    <details className="border-y border-border py-2 text-xs leading-relaxed text-muted-foreground">
       <summary className="cursor-pointer py-1 text-sm font-semibold text-foreground">
         Raccourci iPhone (lecture d&apos;Apple, plus précise)
       </summary>

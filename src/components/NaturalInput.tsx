@@ -113,7 +113,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
   const preview = text.trim().length > 3 ? parseAssetText(text) : null;
 
   return (
-    <div className="rounded-2xl border border-border p-4">
+    <div>
       <div className="flex items-center gap-2">
         <PenLine className="size-4 text-muted-foreground" aria-hidden="true" />
         <span className="text-sm font-semibold">Décris-le en une phrase</span>
@@ -125,7 +125,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
           onChange={(e) => setText(e.target.value)}
           rows={3}
           placeholder="J'ai une maison qui vaut 250 000 et un prêt de 180 000 à 1,2 %"
-          className="w-full resize-none rounded-xl border border-border bg-card p-3 pr-12 text-sm outline-none focus:border-primary"
+          className="w-full resize-none rounded-xl border border-border bg-elevated p-3 pr-12 text-sm outline-none focus:border-primary"
         />
         {supported && (
           <button
@@ -133,7 +133,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
             onClick={toggleMic}
             aria-label={listening ? "Arrêter la dictée" : "Dicter"}
             className={`tap absolute right-2 top-2 flex size-9 items-center justify-center rounded-full ${
-              listening ? "animate-pulse bg-destructive text-white" : "bg-elevated text-muted-foreground"
+              listening ? "bg-destructive text-white" : "bg-elevated text-muted-foreground"
             }`}
           >
             {listening ? <Square className="size-3.5" /> : <Mic className="size-4" />}
@@ -149,7 +149,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
       </p>
 
       {preview && (
-        <div className="mt-3 rounded-xl border border-border bg-card p-3">
+        <div className="mt-3 border-y border-border py-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold">{TYPE_LABELS[preview.type]}</span>
             {preview.incomplete && (
@@ -180,7 +180,7 @@ export function NaturalInput({ onParsed }: { onParsed: (p: ParsedAsset) => void 
               key={e}
               type="button"
               onClick={() => setText(e)}
-              className="tap rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-muted-foreground"
+              className="tap rounded-lg bg-elevated px-2.5 py-1 text-[11px] text-muted-foreground"
             >
               {e}
             </button>

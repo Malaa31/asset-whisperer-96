@@ -1,11 +1,11 @@
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { eur } from "@/lib/format";
 import type { HistoryPoint } from "@/lib/storage";
 
 export function NetWorthChart({ data }: { data: HistoryPoint[] }) {
   if (data.length < 2) {
     return (
-      <div className="flex h-36 items-center justify-center rounded-2xl border border-dashed border-border px-6 text-center text-xs leading-relaxed text-muted-foreground">
+      <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-border px-6 text-center text-xs leading-relaxed text-muted-foreground">
         L&apos;historique se construit au fil de vos mises à jour
       </div>
     );
@@ -24,12 +24,6 @@ export function NetWorthChart({ data }: { data: HistoryPoint[] }) {
     <div className="h-44 w-full" aria-label="Évolution du patrimoine net">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={{ top: 8, right: 2, bottom: 0, left: 2 }}>
-          <defs>
-            <linearGradient id="netWorthFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#C9A45C" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#C9A45C" stopOpacity={0} />
-            </linearGradient>
-          </defs>
           <XAxis
             dataKey="label"
             tick={{ fill: "#8E8E93", fontSize: 10 }}
@@ -37,6 +31,9 @@ export function NetWorthChart({ data }: { data: HistoryPoint[] }) {
             tickLine={false}
             minTickGap={36}
           />
+          {/* Sans remplissage, l'axe part du minimum de la période pour que
+              la courbe occupe la hauteur au lieu de flotter en haut. */}
+          <YAxis hide domain={["dataMin", "dataMax"]} />
           <Tooltip
             contentStyle={{
               background: "#141416",
@@ -53,7 +50,7 @@ export function NetWorthChart({ data }: { data: HistoryPoint[] }) {
             dataKey="value"
             stroke="#C9A45C"
             strokeWidth={2}
-            fill="url(#netWorthFill)"
+            fill="none"
             activeDot={{ r: 4, fill: "#C9A45C", stroke: "#0A0A0B", strokeWidth: 2 }}
             dot={false}
           />

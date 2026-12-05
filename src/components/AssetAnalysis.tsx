@@ -11,6 +11,7 @@ import { benchmarkFor, regionSplit, sectorSplit } from "@/lib/classify";
 import { SRRI_LABELS } from "@/lib/metrics";
 import { useSectors } from "@/lib/useSectors";
 import type { Asset, RiskProfile } from "@/lib/types";
+import { Note } from "./Note";
 
 const RANGES = [
   { key: "1a", label: "1 an", months: 12 },
@@ -145,21 +146,25 @@ export function AssetAnalysis({
         </p>
 
         {resolved && (
-          <p className="mt-4 rounded-xl border border-amber/40 bg-amber/10 p-3 text-[11px] leading-relaxed text-muted-foreground">
+          <Note tone="warning" className="mt-4">
             Le ticker « {ticker} » est introuvable : les données affichées
             proviennent de {resolved}. Corrigez le ticker de la ligne pour éviter
             cette recherche à chaque ouverture.
-          </p>
+          </Note>
         )}
 
         {!ticker && (
-          <p className="mt-5 rounded-xl bg-elevated p-3 text-[13px] text-muted-foreground">
+          <p className="mt-5 text-[13px] text-muted-foreground">
             Ajoute un ticker à cette ligne pour afficher son historique et ses
             indicateurs.
           </p>
         )}
 
-        {ticker && loading && <div className="mt-5 h-52 animate-pulse rounded-xl bg-elevated" />}
+        {ticker && loading && (
+          <p className="mt-5 flex h-52 items-center justify-center text-[13px] text-muted-foreground" aria-busy="true">
+            Chargement de l'historique…
+          </p>
+        )}
 
         {ticker && !loading && chart.length > 0 && (
           <>
@@ -181,12 +186,6 @@ export function AssetAnalysis({
             <div className="mt-3 h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chart} margin={{ left: 0, right: 4, top: 8, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="perfFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={color} stopOpacity={0.18} />
-                      <stop offset="100%" stopColor={color} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
                   <XAxis
                     dataKey="t"
                     tick={{ fill: "#8E8E93", fontSize: 10 }}
@@ -216,21 +215,22 @@ export function AssetAnalysis({
                     dataKey="perf"
                     stroke={color}
                     strokeWidth={1.75}
-                    fill="url(#perfFill)"
+                    fill="none"
                     dot={false}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
 
-            <div className="mt-3 flex gap-1.5">
+            <div className="mt-3 flex gap-1 rounded-xl bg-elevated p-1">
               {RANGES.map((r) => (
                 <button
                   key={r.key}
                   type="button"
+                  aria-pressed={range === r.key}
                   onClick={() => setRange(r.key)}
                   className={`tap flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
-                    range === r.key ? "bg-primary text-primary-foreground" : "bg-elevated text-muted-foreground"
+                    range === r.key ? "bg-card text-foreground" : "text-muted-foreground"
                   }`}
                 >
                   {r.label}
@@ -241,7 +241,7 @@ export function AssetAnalysis({
         )}
 
         {ticker && !loading && !analysis && chart.length === 0 && (
-          <p className="mt-5 rounded-xl bg-elevated p-3 text-[13px] text-muted-foreground">
+          <p className="mt-5 text-[13px] text-muted-foreground">
             Historique indisponible pour ce ticker.
           </p>
         )}
@@ -394,8 +394,9 @@ export function AssetAnalysis({
                     type="button"
                     aria-label="Méthode de calcul"
                     onClick={() => setShowInfo((v) => !v)}
-                    className={`tap flex size-5 items-center justify-center rounded-full ${
-                      showInfo ? "bg-primary/12 text-primary" : "bg-elevated text-muted-foreground"
+                    aria-pressed={showInfo}
+                    className={`tap flex size-5 items-center justify-center rounded-full bg-elevated ${
+                      showInfo ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     <Info className="size-3" />
@@ -409,10 +410,10 @@ export function AssetAnalysis({
                 {analysis.verdictReason}
               </p>
               {!analysis.consistent && (
-                <p className="mt-3 rounded-xl border border-amber/40 bg-amber/10 p-3 text-[11px] leading-relaxed">
+                <Note tone="warning" className="mt-3">
                   Ces indicateurs ne passent pas les contrôles de cohérence
                   internes et ne sont pas affichés : {analysis.warnings[0]}.
-                </p>
+                </Note>
               )}
               {analysis.consistent && (
               <div className="mt-3 grid grid-cols-4 gap-2 border-t border-border pt-3 text-center">
@@ -423,14 +424,14 @@ export function AssetAnalysis({
               </div>
               )}
               {showInfo && (
-                <p className="mt-3 rounded-xl bg-elevated p-3 text-[11px] leading-relaxed text-muted-foreground">
+                <Note className="mt-3">
                   Sharpe : rendement au-delà d'un placement sans risque, rapporté
                   à la volatilité totale. Sortino : idem, mais sans pénaliser les
                   hausses. Calmar : performance rapportée à la pire baisse subie.
                   Au-delà de 0,7, le risque est bien rémunéré. Ces indicateurs
                   décrivent le passé et ne constituent pas un conseil en
                   investissement.
-                </p>
+                </Note>
               )}
             </div>
           </>
@@ -458,7 +459,7 @@ export function AssetAnalysis({
             <MoreHorizontal className="size-5" />
           </button>
           {moreOpen && (
-            <div className="absolute bottom-14 right-0 w-52 overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+            <div className="absolute bottom-14 right-0 w-52 overflow-hidden rounded-xl border border-border bg-elevated">
               <button
                 type="button"
                 onClick={() => {

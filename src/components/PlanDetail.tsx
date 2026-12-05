@@ -5,6 +5,7 @@ import { SIGNAL_LABELS, type Analysis } from "@/lib/signals";
 import { CLASS_LABELS, classOf, isDestination } from "@/lib/plan";
 import { type PlanOutcome } from "@/lib/monthly-plan";
 import { RISK_LABELS, type Asset, type Profile } from "@/lib/types";
+import { Note } from "./Note";
 
 /**
  * Feuille du plan du mois.
@@ -104,8 +105,9 @@ export function PlanDetail({
           type="button"
           aria-label="Méthode"
           onClick={() => setShowInfo((s) => !s)}
-          className={`tap flex size-9 items-center justify-center rounded-full ${
-            showInfo ? "bg-primary/12 text-primary" : "bg-elevated text-muted-foreground"
+          aria-pressed={showInfo}
+          className={`tap flex size-9 items-center justify-center rounded-full bg-elevated ${
+            showInfo ? "text-foreground" : "text-muted-foreground"
           }`}
         >
           <Info className="size-4" />
@@ -121,37 +123,34 @@ export function PlanDetail({
           <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{plan.lines.length} placement{plan.lines.length > 1 ? "s" : ""}</span><span>{plan.manual ? "Personnalisé" : "Équilibré selon ton profil"}</span></div>
         </section>
 
-        {showInfo && (
-          <p className="mt-4 rounded-xl bg-elevated p-3 text-[11px] leading-relaxed text-muted-foreground">
-            Le plan répartit le versement sur vos placements financiers, hors
-            immobilier et livrets, vers les classes en retard sur votre cible.
-            Ce n'est pas un conseil en investissement.
-          </p>
-        )}
-
-        {outcome.rationale && !plan.manual && (
-          <p className="mt-4 rounded-xl bg-elevated p-3 text-[11px] leading-relaxed text-muted-foreground">
-            {outcome.rationale}
-          </p>
-        )}
-
-        {/* Au plus deux messages : le moteur les a déjà classés par
+        {/* Méthode, raisonnement et alertes : un seul bloc d'explications.
+            Au plus deux alertes : le moteur les a déjà classées par
             importance, les contraintes avant les avertissements. */}
-        {[...outcome.violations.map((v) => v.message), ...outcome.warnings]
-          .slice(0, 2)
-          .map((m) => (
-            <p
-              key={m}
-              className="mt-3 rounded-xl border border-amber/40 bg-amber/10 p-3 text-[11px] leading-relaxed"
-            >
-              {m}
-            </p>
-          ))}
+        {(() => {
+          const alerts = [...outcome.violations.map((v) => v.message), ...outcome.warnings].slice(0, 2);
+          const rationale = outcome.rationale && !plan.manual ? outcome.rationale : null;
+          if (!showInfo && !rationale && !alerts.length) return null;
+          return (
+            <section aria-label="Pourquoi ce plan" className="mt-5 space-y-2.5">
+              {showInfo && (
+                <Note>
+                  Le plan répartit le versement sur vos placements financiers, hors
+                  immobilier et livrets, vers les classes en retard sur votre cible.
+                  Ce n'est pas un conseil en investissement.
+                </Note>
+              )}
+              {rationale && <Note>{rationale}</Note>}
+              {alerts.map((m) => (
+                <Note key={m} tone="warning">{m}</Note>
+              ))}
+            </section>
+          );
+        })()}
 
-        <div className="mt-6 flex items-center justify-between gap-2">
-          <p className="text-[13px] font-semibold">
+        <div className="mt-8 flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">
             Répartition
-          </p>
+          </h3>
           {editing ? (
             <div className="flex items-center gap-2">
               <button
@@ -184,7 +183,7 @@ export function PlanDetail({
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="tap flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+                  className="tap flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-[11px] font-semibold text-foreground"
                 >
                   <Pencil className="size-3" /> Ajuster
                 </button>
@@ -193,9 +192,9 @@ export function PlanDetail({
           )}
         </div>
 
-        <ul className="mt-3 space-y-2.5">
+        <ul className="mt-2 divide-y divide-border border-y border-border">
           {plan.lines.map((l) => (
-            <li key={l.assetId} className="rounded-xl border border-border bg-card p-3.5">
+            <li key={l.assetId} className="py-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-semibold">{l.label}</p>
@@ -257,26 +256,25 @@ export function PlanDetail({
                 );
               })()}
 
+              {/* Les deux actions d'une ligne, côte à côte. */}
               {!editing && (
-                <div className="mt-2 flex items-center gap-4">
+                <div className="mt-2.5 flex items-center justify-between gap-4">
                   <button
                     type="button"
                     onClick={() => setOpenLine((v) => (v === l.assetId ? null : l.assetId))}
+                    aria-expanded={openLine === l.assetId}
                     className="tap text-[11px] font-semibold text-muted-foreground"
                   >
                     {openLine === l.assetId ? "Masquer le détail" : "D'où vient ce montant ?"}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggle(l.assetId)}
+                    className="tap flex items-center gap-1 text-[11px] font-semibold text-muted-foreground"
+                  >
+                    <Minus className="size-3" /> Retirer
+                  </button>
                 </div>
-              )}
-
-              {!editing && (
-                <button
-                  type="button"
-                  onClick={() => onToggle(l.assetId)}
-                  className="tap mt-2 flex items-center gap-1 text-[11px] font-semibold text-muted-foreground"
-                >
-                  <Minus className="size-3" /> Retirer
-                </button>
               )}
             </li>
           ))}
@@ -294,15 +292,15 @@ export function PlanDetail({
         )}
 
         {others.length > 0 && !editing && (
-          <div className="mt-6">
-            <p className="text-[13px] font-semibold">
+          <div className="mt-8">
+            <h3 className="text-sm font-semibold">
               Ajouter au plan
-            </p>
-            <ul className="mt-2 space-y-2">
+            </h3>
+            <ul className="mt-2 divide-y divide-border border-y border-border">
               {others.map((a) => (
                 <li
                   key={a.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5"
+                  className="flex items-center justify-between gap-2 py-3"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-[13px]">{String(a.data["name"] ?? "Ligne")}</p>
@@ -313,7 +311,7 @@ export function PlanDetail({
                   <button
                     type="button"
                     onClick={() => onToggle(a.id)}
-                    className="tap flex shrink-0 items-center gap-1 rounded-lg border border-primary/40 px-2.5 py-1 text-[11px] font-semibold text-primary"
+                    className="tap flex shrink-0 items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-[11px] font-semibold text-foreground"
                   >
                     <Plus className="size-3" /> Ajouter
                   </button>

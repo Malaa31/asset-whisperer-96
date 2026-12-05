@@ -64,7 +64,7 @@ export function GoalEditor({
                 type="button"
                 onClick={() => pickKind(k)}
                 className={`tap min-h-16 rounded-xl border p-3 text-left transition-colors ${
-                  form.kind === k ? "border-primary bg-primary/10" : "border-border bg-card"
+                  form.kind === k ? "border-primary bg-card" : "border-border bg-card"
                 }`}
               >
                 <span className="block text-xs font-semibold">{GOAL_KIND_LABELS[k]}</span>

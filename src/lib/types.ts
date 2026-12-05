@@ -115,9 +115,3 @@ export const INCOME_KIND_LABELS: Record<IncomeKind, string> = {
   autre: "Autre",
 };
 
-export const INCOME_KIND_EMOJI: Record<IncomeKind, string> = {
-  salaire: "💼",
-  locatif: "🏠",
-  dividendes: "📈",
-  autre: "➕",
-};
