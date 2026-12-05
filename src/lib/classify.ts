@@ -110,6 +110,18 @@ const REGION_WORLD: Split<Region> = {
   Émergents: 0,
 };
 
+/**
+ * Motif « mot entier » qui tient compte des lettres accentuées.
+ *
+ * `\b` ne connaît que l'ASCII : « Émergents » ou « santé » n'y forment pas
+ * de mot, et une ligne « Amundi PEA Emergents » passait pour un ETF Monde.
+ * Ici une lettre ou un chiffre, accentué ou non, borne le mot ; le pluriel
+ * et le féminin restent à la charge de chaque motif.
+ */
+function word(alternatives: string): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{N}])`, "iu");
+}
+
 /** Motifs reconnus dans un libellé ou un ticker. */
 const PATTERNS: Array<{
   re: RegExp;
@@ -117,63 +129,63 @@ const PATTERNS: Array<{
   sector: Split<Sector>;
 }> = [
   {
-    re: /\b(msci\s*world|world|monde|acwi|全世界)\b/i,
+    re: word(String.raw`msci\s*world|world|monde|acwi|全世界`),
     region: REGION_WORLD,
     sector: SECTOR_MSCI_WORLD,
   },
   {
-    re: /\b(s&?p\s*500|sp500|nasdaq|russell|us\b|usa|am[ée]rique)\b/i,
+    re: word(String.raw`s&?p\s*500|sp500|nasdaq|russell|us|usa|am[ée]rique|[ée]tats[- ]unis`),
     region: { "États-Unis": 1 },
     sector: SECTOR_SP500,
   },
   {
-    re: /\b(stoxx|euro\s*stoxx|europe|msci\s*europe|cac|dax|ftse)\b/i,
+    re: word(String.raw`stoxx|euro\s*stoxx|europe|msci\s*europe|cac|dax|ftse`),
     region: { Europe: 1 },
     sector: SECTOR_EUROPE,
   },
   {
-    re: /\b([ée]mergent|emerging|em\b|asie|asia|chine|china|inde|india|br[ée]sil|latam)\b/i,
+    re: word(String.raw`[ée]mergente?s?|emerging|em|asie|asia|chine|china|inde|india|br[ée]sil|latam`),
     region: { Émergents: 1 },
     sector: SECTOR_EMERGING,
   },
-  { re: /\b(japon|japan|topix|nikkei)\b/i, region: { Japon: 1 }, sector: SECTOR_EUROPE },
+  { re: word(String.raw`japon|japan|topix|nikkei`), region: { Japon: 1 }, sector: SECTOR_EUROPE },
   {
-    re: /\b(tech|technolog|semi|software|informatique|nasdaq)\b/i,
+    re: word(String.raw`tech|technolog|semi|software|informatique|nasdaq`),
     region: { "États-Unis": 0.8, Europe: 0.15, Japon: 0.05 },
     sector: { Technologie: 1 },
   },
   {
-    re: /\b([ée]nergie|energy|p[ée]trole|oil|gas|gaz)\b/i,
+    re: word(String.raw`[ée]nergie|energy|p[ée]trole|oil|gas|gaz`),
     region: { "États-Unis": 0.55, Europe: 0.3, "Autres dév.": 0.15 },
     sector: { Énergie: 1 },
   },
   {
-    re: /\b(sant[ée]|health|pharma|biotech|m[ée]dical)\b/i,
+    re: word(String.raw`sant[ée]|health|pharma|biotech|m[ée]dical`),
     region: { "États-Unis": 0.65, Europe: 0.3, Japon: 0.05 },
     sector: { Santé: 1 },
   },
   {
-    re: /\b(agricult|agro|food|alimentaire|nutrition)\b/i,
+    re: word(String.raw`agricult|agro|food|alimentaire|nutrition`),
     region: { "États-Unis": 0.5, Europe: 0.3, Émergents: 0.2 },
     sector: { Consommation: 1 },
   },
   {
-    re: /\b(banque|bank|financ|assur|insurance)\b/i,
+    re: word(String.raw`banque|bank|financ|assur|insurance`),
     region: { "États-Unis": 0.5, Europe: 0.35, Émergents: 0.15 },
     sector: { Finance: 1 },
   },
   {
-    re: /\b(immobilier|reit|scpi|opci|foncier)\b/i,
+    re: word(String.raw`immobilier|reit|scpi|opci|foncier`),
     region: { "États-Unis": 0.5, Europe: 0.4, "Autres dév.": 0.1 },
     sector: { Immobilier: 1 },
   },
   {
-    re: /\b(or\b|gold|argent m[ée]tal|silver|mine|mati[èe]re|commodit)\b/i,
+    re: word(String.raw`or\b|gold|argent m[ée]tal|silver|mine|mati[èe]re|commodit`),
     region: { "Autres dév.": 1 },
     sector: { Matériaux: 1 },
   },
   {
-    re: /\b(utilit|services publics|eau|water|electric)\b/i,
+    re: word(String.raw`utilit|services publics|eau|water|electric`),
     region: { "États-Unis": 0.5, Europe: 0.4, Japon: 0.1 },
     sector: { "Services publics": 1 },
   },
@@ -223,12 +235,71 @@ export function regionSplit(a: Asset): Split<Region> {
   if (exact) return { [exact]: 1 } as Split<Region>;
   if (/monde|world/i.test(declared)) return normalize(REGION_WORLD);
 
+  // Le catalogue connaît la zone des supports courants : elle prime sur
+  // toute déduction tirée du libellé.
   const entry = catalogEntry(a);
+  const listed = REGIONS.find((r) => r.toLowerCase() === (entry?.region ?? "").toLowerCase());
+  if (listed) return { [listed]: 1 } as Split<Region>;
+  if (entry && /monde|world/i.test(entry.region)) return normalize(REGION_WORLD);
+
+  // Une action en direct est exposée à son pays, pas à un panier : la
+  // traiter comme un indice sectoriel mondial la faisait passer pour un
+  // doublon d'ETF Monde.
+  const country = stockCountry(a);
+  if (country) return { [country]: 1 } as Split<Region>;
+
   const text = `${textOf(a)} ${entry?.region ?? ""} ${entry?.sector ?? ""} ${entry?.name ?? ""}`;
   const hit = PATTERNS.find((p) => p.re.test(text));
   // Sans indice, on suppose une exposition mondiale : c'est le cas le
   // plus fréquent pour un ETF, et cela évite de fausser la mesure.
   return normalize(hit ? hit.region : REGION_WORLD);
+}
+
+/** Émetteurs et mots qui signalent un fonds indiciel plutôt qu'une action. */
+const FUND_HINT = word(
+  String.raw`etf|ucits|tracker|fonds|fund|sicav|fcp|pea|acc|dist|hedged|esg|sri|amundi|lyxor|ishares|xtrackers|spdr|vanguard|invesco|wisdomtree|ossiam|hsbc|franklin|bnp paribas easy|easy|msci|ftse|stoxx|s&?p\s*500|nasdaq|russell|topix|nikkei|index|indice|world|monde|acwi|europe|emerging|[ée]mergente?s?|japon|japan|asie|asia|usa|am[ée]rique`,
+);
+
+/**
+ * Action détenue en direct, par opposition à un fonds. Le plan ne la
+ * finance pas de lui-même : verser chaque mois sur un seul titre irait à
+ * l'encontre de la diversification qu'il recherche.
+ */
+export function isSingleStock(a: Asset): boolean {
+  if (a.type !== "pea") return false;
+  const entry = catalogEntry(a);
+  if (entry) return entry.kind === "action";
+  return stockCountry(a) !== undefined;
+}
+
+/** Pays de l'Espace économique européen et assimilés, par préfixe d'ISIN. */
+const EUROPE_ISIN = /^(FR|DE|NL|BE|LU|IT|ES|PT|IE|AT|FI|DK|SE|NO|GB|CH|PL|GR|CZ|HU)/;
+
+/**
+ * Zone d'une action détenue en direct, ou undefined si la ligne
+ * ressemble à un fonds.
+ *
+ * L'ISIN d'une action donne son pays ; celui d'un ETF ne donne que son
+ * domicile (Luxembourg, Irlande), d'où l'exclusion préalable des fonds.
+ * Faute d'ISIN, une action logée dans un PEA est européenne : seules
+ * les sociétés de l'Espace économique européen y sont éligibles.
+ */
+function stockCountry(a: Asset): Region | undefined {
+  if (catalogEntry(a)?.kind === "etf") return undefined;
+  if (FUND_HINT.test(textOf(a))) return undefined;
+  const isin = String(a.data["isin"] ?? "").trim().toUpperCase();
+  if (/^US/.test(isin)) return "États-Unis";
+  if (/^JP/.test(isin)) return "Japon";
+  if (EUROPE_ISIN.test(isin)) return "Europe";
+  if (/\bpea\b/i.test(String(a.data["envelope"] ?? ""))) return "Europe";
+  // À défaut, la place de cotation du ticker : Paris, Amsterdam,
+  // Francfort… pour l'Europe, Tokyo pour le Japon. Un ticker sans
+  // suffixe reste ambigu (valeur américaine ou ETF mal nommé) : on n'en
+  // déduit rien.
+  const ticker = String(a.data["ticker"] ?? "").trim().toUpperCase();
+  if (/\.(PA|PAR|AS|AMS|DE|F|XETRA|MI|MC|BR|LS|L|LON|SW|VX|ST|HE|CO|OL|VI|IR)$/.test(ticker)) return "Europe";
+  if (/\.(T|TYO)$/.test(ticker)) return "Japon";
+  return undefined;
 }
 
 /**
@@ -295,7 +366,7 @@ export function exposure(
 const BENCHMARKS: Array<{ re: RegExp; symbol: string; label: string }> = [
   { re: /\b(s&?p\s*500|sp500|nasdaq)\b/i, symbol: "^GSPC", label: "S&P 500" },
   { re: /\b(stoxx|euro\s*stoxx|msci\s*europe|cac|dax)\b/i, symbol: "^STOXX", label: "Stoxx Europe 600" },
-  { re: /\b([ée]mergent|emerging|\bem\b)\b/i, symbol: "EEM", label: "MSCI Émergents" },
+  { re: word(String.raw`[ée]mergente?s?|emerging|em`), symbol: "EEM", label: "MSCI Émergents" },
   { re: /\b(japon|japan|topix|nikkei)\b/i, symbol: "^N225", label: "Nikkei 225" },
   { re: /\b(msci\s*world|world|monde|acwi)\b/i, symbol: "URTH", label: "MSCI World" },
 ];

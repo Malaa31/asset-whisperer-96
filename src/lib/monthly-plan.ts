@@ -1,7 +1,7 @@
 import { assetValue } from "./calc";
 import { diversificationFactor } from "./diversification";
 import { suitabilityFactor } from "./riskMatrix";
-import { regionSplit, sectorSplit } from "./classify";
+import { isSingleStock, regionSplit, sectorSplit } from "./classify";
 import { bufferStatus, horizonEquityCap, isDestination, type BufferStatus } from "./plan";
 import { requiredReturn } from "./plan";
 import {
@@ -75,6 +75,26 @@ export interface Exposures {
   total: number;
 }
 
+/**
+ * Part actions d'une ligne, en euros. Pour une assurance vie, seules les
+ * unités de compte sont exposées aux marchés : compter le fonds euros
+ * comme un ETF Monde gonflait la poche actions du contrat entier.
+ */
+export function equityValue(a: Asset): number {
+  // Une crypto n'appartient à aucune zone : la ranger en « autres pays
+  // développés » faussait la cible géographique et, par sa volatilité,
+  // poussait une part du versement vers le fonds euros.
+  if (a.type === "crypto") return 0;
+  if (a.type === "av") return Math.max(0, Number(a.data["ucAmount"] ?? 0));
+  return Math.max(0, assetValue(a));
+}
+
+/** Part sécurisée d'une ligne investie, en euros. */
+function safeValue(a: Asset, analyses: Map<string, Analysis>): number {
+  if (a.type === "av") return Math.max(0, Number(a.data["fondsEurosAmount"] ?? 0));
+  return classifyPocket(a, analyses) === "defensive" ? Math.max(0, assetValue(a)) : 0;
+}
+
 /** Expositions en transparence, en parts de la valeur totale. */
 export function aggregateExposures(
   portfolio: Asset[],
@@ -85,7 +105,7 @@ export function aggregateExposures(
   let total = 0;
 
   for (const a of portfolio) {
-    const v = Math.max(0, assetValue(a));
+    const v = equityValue(a);
     if (v <= 0) continue;
     const zones = regionSplit(a);
     const sectors = sectorSplit(a, realSectors as never);
@@ -132,7 +152,7 @@ export function targetAllocation(
 ): TargetAllocation {
   const budget = riskBudgetFromProfile(profile);
 
-  const equities = portfolio.filter((a) => Object.keys(regionSplit(a)).length > 0);
+  const equities = portfolio.filter((a) => equityValue(a) > 0 && Object.keys(regionSplit(a)).length > 0);
   const sigmas = equities
     .map((a) => analyses.get(a.id)?.volatility)
     .filter((v): v is number => typeof v === "number" && v > 0);
@@ -142,7 +162,7 @@ export function targetAllocation(
   // qui conduisait à un sous-investissement systématique en actions.
   const weighted = equities
     .map((a) => ({
-      weight: Math.max(0, assetValue(a)),
+      weight: equityValue(a),
       risk: analyses.get(a.id)?.volatility ?? 15,
       cls: corrClassOf(a, analyses),
     }))
@@ -359,9 +379,18 @@ export function diversificationImpact(
   const level = hhi > 0.4 ? "concentre" : hhi > 0.25 ? "modere" : "diversifie";
   const warnings: string[] = [];
 
-  if (level === "concentre") {
+  // La concentration se juge sur ce qu'achète le versement, pas sur le
+  // nombre de lignes : tout mettre sur un ETF Monde diversifie, tout
+  // mettre sur un fonds d'une seule zone concentre.
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  const top = [...lines].sort((a, b) => b.amount - a.amount)[0];
+  const topAsset = top ? portfolio.find((a) => a.id === top.assetId) : undefined;
+  const topZones = topAsset
+    ? Object.values(regionSplit(topAsset)).filter((w) => (w ?? 0) > 0.02).length
+    : 0;
+  if (top && topAsset && total > 0 && top.amount / total > 0.6 && topZones > 0 && topZones < 3) {
     warnings.push(
-      `Concentration : ${lines.length} ligne${lines.length > 1 ? "s" : ""} portent la totalité du versement.`,
+      `Concentration : ${Math.round((top.amount / total) * 100)} % du versement sur ${top.label}, exposé à ${topZones === 1 ? "une seule zone" : "deux zones"}.`,
     );
   }
 
@@ -493,47 +522,55 @@ export function isFinancial(asset: Asset): boolean {
 
 export interface DefensiveStatus {
   current: number;
+  /** Montant visé après versement, en euros. */
   target: number;
+  /** Part visée du patrimoine investi, entre 0 et 1. */
+  share: number;
   /** Montant manquant, nul si la poche est déjà couverte. */
   gap: number;
   covered: boolean;
-  message?: string;
 }
+
+/**
+ * En deçà de cette part visée, la poche sécurisée relève du bruit
+ * d'estimation de la volatilité : on ne fractionne pas le versement pour
+ * quelques euros de fonds euros.
+ */
+const DEFENSIVE_MATERIAL = 0.05;
+
+/** Part du versement réservée à un support sécurisé ajouté à la main. */
+const FORCED_DEFENSIVE_SHARE = 0.1;
 
 /**
  * État de la poche défensive.
  *
  * Le patrimoine immobilier et les crédits en sont exclus : ils ne se
- * réallouent pas d'un mois sur l'autre et fausseraient la cible.
+ * réallouent pas d'un mois sur l'autre et fausseraient la cible. Le
+ * matelas de précaution aussi — livrets et comptes courants : il a sa
+ * propre règle (des mois de revenus) et le compter ici le faisait servir
+ * deux fois, au point de déclarer couverte une poche sécurisée vide.
+ *
+ * La cible tient compte de l'horizon de l'objectif (une somme attendue
+ * dans trois ans ne se joue pas en bourse) et du versement du mois.
  */
 export function defensiveGap(
   portfolio: Asset[],
   profile: Profile | null,
   analyses: Map<string, Analysis>,
+  horizon?: number,
+  dca = 0,
 ): DefensiveStatus {
-  const financial = portfolio.filter(isFinancial);
-  const total = financial.reduce((s, a) => s + Math.max(0, assetValue(a)), 0);
-  const current = financial
-    .filter((a) => classifyPocket(a, analyses) === "defensive")
-    .reduce((s, a) => s + Math.max(0, assetValue(a)), 0);
+  const invested = portfolio.filter(
+    (a) => isFinancial(a) && a.type !== "livret" && a.type !== "cash",
+  );
+  const total = invested.reduce((s, a) => s + Math.max(0, assetValue(a)), 0);
+  const current = invested.reduce((s, a) => s + safeValue(a, analyses), 0);
 
-  const target = targetAllocation(profile, portfolio, analyses);
-  const wanted = total * (1 - target.equityShare);
+  const target = targetAllocation(profile, portfolio, analyses, horizon);
+  const share = 1 - target.equityShare;
+  const wanted = (total + Math.max(0, dca)) * share;
   const gap = Math.max(0, wanted - current);
-  const covered = current >= wanted;
-  const share = total > 0 ? current / total : 0;
-
-  return {
-    current,
-    target: wanted,
-    gap,
-    covered,
-    ...(covered
-      ? {
-          message: `Votre poche sécurisée représente ${Math.round(share * 100)} % de votre patrimoine financier, au-dessus des ${Math.round((1 - target.equityShare) * 100)} % visés pour ce profil (${Math.round(current).toLocaleString("fr-FR")} € pour ${Math.round(wanted).toLocaleString("fr-FR")} € attendus). Ce versement va donc intégralement en actions.`,
-        }
-      : {}),
-  };
+  return { current, target: wanted, share, gap, covered: current >= wanted };
 }
 
 /** Prélèvements sociaux sur les produits de placement. */
@@ -659,25 +696,80 @@ export function optimizePlan(
   };
   if (dca <= 0) return empty;
 
-  // Un support défensif n'est alimenté que si la poche l'est
-  // insuffisamment : verser sur un fonds euros quand les livrets
-  // débordent déjà revient à immobiliser sans raison.
-  const defensive = defensiveGap(portfolio, profile, analyses);
-  const eligible = portfolio.filter((a) => {
-    if (excluded.includes(a.id)) return false;
-    // Le plan est un plan de placement : immobilier, livrets et comptes
-    // courants ne sont pas des destinations de versement.
-    if (!isDestination(a)) return false;
-    if (!Object.keys(regionSplit(a)).length) return false;
-    if (included.includes(a.id)) return true;
-    if (classifyPocket(a, analyses) === "defensive" && defensive.covered) return false;
-    return true;
-  });
-  if (!eligible.length) return empty;
+  // Un objectif d'enveloppe (« remplir le PEA ») ne finance que cette
+  // enveloppe : verser ailleurs ne le rapprocherait pas de sa cible.
+  const scope = goal?.kind === "enveloppe" ? goal.scope : undefined;
+  const destinations = portfolio.filter(
+    (a) =>
+      !excluded.includes(a.id) &&
+      // Le plan est un plan de placement : immobilier, livrets et
+      // comptes courants ne sont pas des destinations de versement.
+      isDestination(a) &&
+      (!scope || a.type === scope),
+  );
+  // Poche sécurisée : fonds euros et assimilés. Un contrat d'assurance
+  // vie surtout investi en fonds euros y est versé ; surtout en unités de
+  // compte, il relève de la poche actions. Jamais les deux à la fois.
+  const safeEligible = destinations.filter((a) =>
+    a.type === "av"
+      ? Number(a.data["fondsEurosAmount"] ?? 0) > 0 && classifyPocket(a, analyses) === "defensive"
+      : !Object.keys(regionSplit(a)).length && classifyPocket(a, analyses) === "defensive",
+  );
+  // Poche actions : les supports exposés à une zone. Une crypto ou une
+  // action en direct n'en font partie que si l'utilisateur les ajoute
+  // lui-même au plan : le versement automatique va aux fonds diversifiés.
+  const eligible = destinations.filter(
+    (a) =>
+      Object.keys(regionSplit(a)).length > 0 &&
+      !safeEligible.includes(a) &&
+      ((a.type !== "crypto" && !isSingleStock(a)) || included.includes(a.id)),
+  );
+  if (!eligible.length && !safeEligible.length) return empty;
+
+  // Part sécurisée du versement : ce qui manque à la poche pour tenir la
+  // part visée par le profil et l'horizon de l'objectif. Elle n'est
+  // alimentée que si l'écart compte et si un support peut le recevoir.
+  const defensive = defensiveGap(portfolio, profile, analyses, horizon, dca);
+  const material = defensive.share >= DEFENSIVE_MATERIAL;
+  // Le rattrapage est étalé : au plus deux fois la part visée du
+  // versement chaque mois, pour ne pas suspendre les achats d'actions
+  // pendant des mois au moindre changement d'horizon.
+  let safeFlow =
+    material && safeEligible.length
+      ? Math.round(Math.min(defensive.gap, dca * Math.min(1, 2 * defensive.share)))
+      : 0;
+  if (safeEligible.some((a) => included.includes(a.id))) {
+    safeFlow = Math.max(safeFlow, Math.min(dca, Math.max(MIN_TICKET, Math.round(dca * FORCED_DEFENSIVE_SHARE))));
+  }
+  if (safeFlow < MIN_TICKET) safeFlow = 0;
+  if (!eligible.length || dca - safeFlow < MIN_TICKET) safeFlow = safeEligible.length ? dca : 0;
+  const equityDca = dca - safeFlow;
+  const safeLines = safeFlowLines(safeEligible, safeFlow);
+  /**
+   * Issue quand la poche actions ne peut rien recevoir : si une part
+   * sécurisée était prévue, ou s'il n'existe aucun support actions, le
+   * sécurisé reçoit tout le versement ; sinon le plan reste vide.
+   */
+  const finishSafe = (o: PlanOutcome): PlanOutcome => {
+    if (!safeEligible.length || (safeFlow <= 0 && eligible.length)) return o;
+    const all = safeFlowLines(safeEligible, dca);
+    for (const l of all) l.weight = Math.round((l.amount / dca) * 100);
+    return {
+      ...o,
+      lines: all,
+      hhi: herfindahl(all),
+      defensive,
+      rationale: o.rationale ?? safeRationale(dca, defensive, goal?.horizon, risk),
+    };
+  };
+  const safeNote =
+    material && defensive.gap >= MIN_TICKET && !safeEligible.length
+      ? `${horizonText(goal?.horizon, risk)}vise ${Math.round(defensive.share * 100)} % en sécurisé, mais aucune ligne sécurisée (fonds euros) ne peut le recevoir : tout le versement va en actions.`
+      : undefined;
 
   // Répartition manuelle : elle prime, mais les contrôles s'appliquent.
   if (manual && Object.values(manual).some((v) => v > 0)) {
-    const chosen = eligible.filter((a) => (manual[a.id] ?? 0) > 0);
+    const chosen = [...eligible, ...safeEligible].filter((a) => (manual[a.id] ?? 0) > 0);
     const sum = chosen.reduce((s, a) => s + (manual[a.id] ?? 0), 0);
     if (chosen.length && sum > 0) {
       const lines = chosen.map((a) => {
@@ -725,9 +817,20 @@ export function optimizePlan(
     }
   }
 
+  // Sans support actions, tout le versement va au sécurisé.
+  if (!eligible.length || equityDca <= 0) {
+    return finishSafe({ ...empty, rationale: safeRationale(safeFlow, defensive, goal?.horizon, risk) });
+  }
+
   // ── Écart à la cible, zone par zone, ramené à chaque ligne ──
   const tiltPref = profile?.tiltGeographique ?? "neutre";
   const current = aggregateExposures(portfolio, realSectors);
+  // La cible géographique vit à l'intérieur de la poche actions, comme
+  // l'exposition mesurée : les deux somment à un. La multiplier par la
+  // part actions faisait paraître toutes les zones en excès dès qu'un
+  // objectif imposait moins de cent pour cent d'actions, et le moteur
+  // renonçait alors à rééquilibrer.
+  const zoneTarget = tiltedTarget(target.byZone, tiltPref);
   const scored = eligible.map((a) => {
     const split = regionSplit(a);
     const an = analyses.get(a.id);
@@ -735,12 +838,7 @@ export function optimizePlan(
     // exposée aux zones en retard.
     let gap = 0;
     for (const [zone, w] of Object.entries(split)) {
-      // Une inclinaison assumée relève la cible de la zone choisie d'un
-      // quart, le reste étant renormalisé.
-      const tiltZone =
-        tiltPref === "US" ? "États-Unis" : tiltPref === "Europe" ? "Europe" : tiltPref === "EM" ? "Émergents" : null;
-      const boost = tiltZone && zone === tiltZone ? 1.25 : 1;
-      const want = (target.byZone[zone] ?? 0) * boost * target.equityShare;
+      const want = zoneTarget[zone] ?? 0;
       const now = current.byZone[zone] ?? 0;
       gap += (w ?? 0) * (want - now);
     }
@@ -757,6 +855,9 @@ export function optimizePlan(
   // « réduire » né d'un simple excès de pondération la déprioriser suffit :
   // l'exclure viderait le plan d'un portefeuille pourtant investissable.
   const violationsPre: Violation[] = [];
+  // Lignes écartées ce mois-ci, pour un message unique qui dit pourquoi.
+  const twinNames: string[] = [];
+  const overNames: string[] = [];
   let candidates = scored.filter(
     (c) => included.includes(c.asset.id) || (c.an?.composite?.score ?? 0) >= -0.15 || c.gap > 0.05,
   );
@@ -787,6 +888,7 @@ export function optimizePlan(
     }
     if (dropped.length) {
       candidates = kept;
+      twinNames.push(...dropped);
       violationsPre.push({
         code: "single_vehicle",
         message: `${dropped.join(", ")} : déjà couvert par un support plus large. Sans inclinaison assumée, une seule ligne est financée par zone.`,
@@ -794,12 +896,12 @@ export function optimizePlan(
     }
   }
   if (!candidates.length) {
-    return {
+    return finishSafe({
       ...empty,
       violations: [
         { code: "no_candidate", message: "Toutes vos lignes sont en signal d'allègement." },
       ],
-    };
+    });
   }
 
   const violations: Violation[] = [...violationsPre];
@@ -833,6 +935,27 @@ export function optimizePlan(
     return w;
   };
 
+  // Rééquilibrage par les flux : quand une ligne comble un retard, celles
+  // dont les zones sont déjà au-dessus de leur cible ne reçoivent rien ce
+  // mois-ci. Un plancher uniforme leur donnait jusqu'à un sixième du
+  // versement chacune, ce qui creusait l'excès au lieu de le résorber.
+  if (anyGap) {
+    const over = candidates.filter((c) => c.gap <= 0 && !included.includes(c.asset.id));
+    if (over.length && over.length < candidates.length) {
+      candidates = candidates.filter((c) => !over.includes(c));
+      overNames.push(...over.map((c) => String(c.asset.data["name"] ?? "")));
+      violations.push({
+        code: "over_target",
+        message: `${over.map((c) => String(c.asset.data["name"] ?? "")).join(", ")} : déjà au-dessus de la cible, rien ce mois-ci. Le versement va aux lignes qui rapprochent de la cible.`,
+      });
+    }
+  }
+  // Une ligne ajoutée à la main reçoit au moins l'écart moyen des lignes
+  // en retard : le plan se recalcule autour d'elle au lieu de la réduire
+  // à une miette aussitôt reportée.
+  const behindGaps = candidates.filter((c) => c.gap > 0).map((c) => c.gap);
+  const meanBehind = behindGaps.length ? behindGaps.reduce((s, g) => s + g, 0) / behindGaps.length : 0;
+
   // ── Poids bruts : convergence, signal, pénalité de risque ──
   const raw = candidates.map((c) => {
     const split = c.split as Record<string, number | undefined>;
@@ -842,7 +965,10 @@ export function optimizePlan(
       tiltZone !== null &&
       (split[tiltZone] ?? 0) > 0.8 &&
       candidates.some((o) => o !== c && Object.keys(o.split).length >= 3);
-    const convergence = anyGap ? Math.max(0, c.gap) : targetWeightOf(split, isSatellite);
+    const forced = included.includes(c.asset.id);
+    const convergence = anyGap
+      ? Math.max(0, c.gap, forced ? meanBehind : 0)
+      : targetWeightOf(split, isSatellite);
     const signalScore = c.an?.composite?.score ?? 0;
     // Une intention de maintien n'autorise pas de surpondération : le
     // signal ne peut alors que réduire, jamais augmenter.
@@ -853,7 +979,10 @@ export function optimizePlan(
     // proportionnellement à son excès de volatilité.
     const penalty = sigma > budget.sigmaTarget ? -((sigma - budget.sigmaTarget) / 100) * 0.5 : 0;
     // Bloc additif : le poids de base.
-    const base = Math.max(0.01, convergence + signalBoost + penalty);
+    // Le plancher reste à l'échelle des écarts, exprimés en fractions du
+    // portefeuille : un point de pourcentage valait souvent le tiers de
+    // l'écart de la ligne principale.
+    const base = Math.max(anyGap ? convergence * 0.25 + 0.0005 : 0.01, convergence + signalBoost + penalty);
     // Bloc multiplicatif : adéquation au profil, effet sur la
     // diversification, ancrage du cœur de portefeuille.
     const suitability = suitabilityFactor(c.asset, risk);
@@ -874,7 +1003,7 @@ export function optimizePlan(
     };
   });
 
-  let weights = new Map(raw.map((r) => [r.asset.id, r.weight]));
+  const weights = new Map(raw.map((r) => [r.asset.id, r.weight]));
 
   // ── Contraintes dures ──
   const applyCap = (
@@ -885,6 +1014,11 @@ export function optimizePlan(
   ) => {
     const total = [...weights.values()].reduce((s, w) => s + w, 0);
     if (total <= 0) return;
+    // Quand toutes les lignes sont concernées, réduire chacune du même
+    // facteur ne change rien : annoncer un plafond serait faux. La baisse
+    // projetée, plus loin, dit alors ce qu'il en est du risque. Un
+    // plafond nul, lui, reste une interdiction.
+    if (cap > 0 && raw.every(predicate)) return;
     const share = raw.filter(predicate).reduce((s, r) => s + (weights.get(r.asset.id) ?? 0), 0) / total;
     if (share <= cap) return;
     violations.push({ code, message });
@@ -923,10 +1057,10 @@ export function optimizePlan(
 
   // ── Montants, minimum par ligne, arrondis ──
   const totalWeight = [...weights.values()].reduce((s, w) => s + w, 0);
-  if (totalWeight <= 0) return { ...empty, violations };
+  if (totalWeight <= 0) return finishSafe({ ...empty, violations });
 
   let draft = raw
-    .map((r) => ({ r, amount: (dca * (weights.get(r.asset.id) ?? 0)) / totalWeight }))
+    .map((r) => ({ r, amount: (equityDca * (weights.get(r.asset.id) ?? 0)) / totalWeight }))
     .sort((a, b) => b.amount - a.amount);
 
   // Les miettes sont reportées sur la ligne la plus sous-pondérée.
@@ -951,7 +1085,7 @@ export function optimizePlan(
     const action: PlanLabel = anyGap ? d.r.label : d.r.label === "reduire" ? "maintenir" : d.r.label;
     const exact = d.amount;
     const amount = Math.round(exact);
-    const scale = totalWeight > 0 ? dca / totalWeight : 0;
+    const scale = totalWeight > 0 ? equityDca / totalWeight : 0;
     // Décomposition : chaque terme est ramené à l'échelle des montants,
     // l'arrondi absorbant l'écart pour que la somme soit exacte.
     const convergence = Math.round(d.r.convergence * scale);
@@ -990,13 +1124,14 @@ export function optimizePlan(
     };
   });
 
-  // Le total doit retomber exactement sur le versement.
+  // Le total doit retomber exactement sur la part actions du versement.
   const sum = lines.reduce((s, l) => s + l.amount, 0);
-  if (lines[0] && sum !== dca) {
-    const delta = dca - sum;
+  if (lines[0] && sum !== equityDca) {
+    const delta = equityDca - sum;
     lines[0].amount += delta;
     lines[0].breakdown.rounding += delta;
   }
+  lines.push(...safeLines);
   for (const l of lines) l.weight = Math.round((l.amount / dca) * 100);
 
   // Chevauchements entre supports réellement alimentés : deux ETF qui se
@@ -1041,7 +1176,7 @@ export function optimizePlan(
 
   const impact = diversificationImpact(lines, portfolio, target, realSectors);
   const extraWarnings = [...impact.warnings];
-  if (defensive.message) extraWarnings.unshift(defensive.message);
+  if (safeNote) extraWarnings.unshift(safeNote);
   for (const o of overlaps) {
     extraWarnings.push(
       `${o.a} et ${o.b} se recouvrent à ${Math.round(o.rate * 100)} % : les alimenter tous deux surpondère une zone plutôt que de diversifier.`,
@@ -1056,14 +1191,20 @@ export function optimizePlan(
 
   // Une seule phrase de justification : horizon, cible, et ce que le
   // versement corrige en priorité.
-  const behind = Object.entries(target.byZone)
-    .map(([z, w]) => ({ z, gap: w * target.equityShare - (exposure.byZone[z] ?? 0) }))
+  const behind = Object.entries(zoneTarget)
+    .map(([z, w]) => ({ z, gap: w - (exposure.byZone[z] ?? 0) }))
     .sort((a, b) => b.gap - a.gap)[0];
+  // La zone citée doit être celle que le versement finance réellement.
+  const fundsBehind =
+    behind !== undefined &&
+    behind.gap > 0.02 &&
+    funded.some((a) => ((regionSplit(a) as Record<string, number | undefined>)[behind.z] ?? 0) > 0.3);
   const rationale = [
     `Cible ${Math.round(target.equityShare * 100)} % d'actions${
       horizon ? ` sur un horizon de ${Math.round(horizon)} an${horizon >= 2 ? "s" : ""}` : ""
     }`,
-    behind && behind.gap > 0.02 ? `versement dirigé vers ${behind.z}, en retard` : "versement réparti à la cible",
+    fundsBehind ? `versement dirigé vers ${behind!.z}, en retard` : "versement réparti à la cible",
+    ...(safeFlow > 0 ? [`${safeFlow} € vers le sécurisé`] : []),
   ].join(", ") + ".";
 
   return {
@@ -1074,7 +1215,7 @@ export function optimizePlan(
     defensive,
     overlaps,
     zoneConcentration,
-    violations: violations.slice(0, MAX_PLAN_MESSAGES),
+    violations: byPriority(mergeExclusions(violations, twinNames, overNames)).slice(0, MAX_PLAN_MESSAGES),
     budget,
     target,
     goal: insight,
@@ -1083,6 +1224,110 @@ export function optimizePlan(
     // restent, les contraintes passant avant les avertissements.
     warnings: extraWarnings.slice(0, Math.max(0, MAX_PLAN_MESSAGES - violations.length)),
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Aides du plan : cible inclinée, poche sécurisée
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Cible géographique, relevée d'un quart sur la zone que l'utilisateur
+ * a choisi d'incliner, puis renormalisée pour sommer à un.
+ */
+/**
+ * Ordre d'affichage des contraintes : ce qui touche au risque du
+ * portefeuille d'abord, puis ce qui explique qu'une ligne ne reçoive
+ * rien, enfin les ajustements de montant.
+ */
+const VIOLATION_ORDER = [
+  "no_candidate",
+  "exclusions",
+  "drawdown_over",
+  "single_vehicle",
+  "over_target",
+  "srri_cap",
+  "em_cap",
+  "zone_cap",
+  "min_ticket",
+];
+
+/**
+ * Doublons et lignes déjà en excès réunis en une phrase : deux messages
+ * pour dire « rien sur ces lignes » en évinçaient un troisième, plus utile.
+ */
+function mergeExclusions(list: Violation[], twins: string[], over: string[]): Violation[] {
+  if (!twins.length || !over.length) return list;
+  const rest = list.filter((v) => v.code !== "single_vehicle" && v.code !== "over_target");
+  return [
+    {
+      code: "exclusions",
+      message: `Rien ce mois-ci sur ${twins.join(", ")} (doublon d'un support plus large) ni sur ${over.join(", ")} (déjà au-dessus de la cible) : le versement va aux lignes qui rapprochent de la cible.`,
+    },
+    ...rest,
+  ];
+}
+
+function byPriority(list: Violation[]): Violation[] {
+  const rank = (v: Violation) => {
+    const i = VIOLATION_ORDER.indexOf(v.code.split(":")[0]!);
+    return i < 0 ? VIOLATION_ORDER.length : i;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
+function tiltedTarget(base: Record<string, number>, tilt: string): Record<string, number> {
+  const zone = tilt === "US" ? "États-Unis" : tilt === "Europe" ? "Europe" : tilt === "EM" ? "Émergents" : null;
+  if (!zone) return base;
+  const boosted = Object.fromEntries(
+    Object.entries(base).map(([z, w]) => [z, z === zone ? w * 1.25 : w]),
+  );
+  const sum = Object.values(boosted).reduce((s, v) => s + v, 0);
+  return Object.fromEntries(Object.entries(boosted).map(([z, w]) => [z, sum > 0 ? w / sum : 0]));
+}
+
+/** Sujet de la phrase : l'horizon de l'objectif s'il y en a un, sinon le profil. */
+function horizonText(goalHorizon: number | undefined, risk: RiskProfile): string {
+  return goalHorizon
+    ? `Ton objectif à ${Math.round(goalHorizon)} an${goalHorizon >= 2 ? "s" : ""} `
+    : `Ton profil ${RISK_WORDS[risk]} `;
+}
+
+const RISK_WORDS: Record<RiskProfile, string> = {
+  prudent: "prudent",
+  equilibre: "équilibré",
+  dynamique: "dynamique",
+  offensif: "offensif",
+};
+
+function safeRationale(flow: number, defensive: DefensiveStatus, goalHorizon: number | undefined, risk: RiskProfile): string {
+  return `${horizonText(goalHorizon, risk)}vise ${Math.round(defensive.share * 100)} % en sécurisé : ${flow} € vers le sécurisé.`;
+}
+
+/**
+ * Lignes de la part sécurisée. Réparties au prorata des encours, sauf
+ * si une part tombait sous le minimum d'ordre : tout va alors au
+ * support le plus important.
+ */
+function safeFlowLines(safe: Asset[], flow: number): PlanLine[] {
+  if (flow <= 0 || !safe.length) return [];
+  const sorted = [...safe].sort((a, b) => assetValue(b) - assetValue(a));
+  const total = sorted.reduce((s, a) => s + Math.max(0, assetValue(a)), 0);
+  let parts = sorted.map((a) => ({
+    a,
+    amount: total > 0 ? Math.round((flow * Math.max(0, assetValue(a))) / total) : 0,
+  }));
+  if (parts.some((p) => p.amount < MIN_TICKET)) parts = [{ a: sorted[0]!, amount: flow }];
+  parts[0]!.amount += flow - parts.reduce((s, p) => s + p.amount, 0);
+  return parts.map(({ a, amount }) => ({
+    assetId: a.id,
+    label: String(a.data["name"] ?? "Support sécurisé"),
+    action: "rattraper" as PlanLabel,
+    amount,
+    weight: 0,
+    intent: "maintenir" as PlanIntent,
+    gap: 0,
+    breakdown: { convergence: amount, signal: 0, risk: 0, rounding: 0 },
+  }));
 }
 
 /** Vérifie qu'aucune contrainte dure n'est violée après construction. */

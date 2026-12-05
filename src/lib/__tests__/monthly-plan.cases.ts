@@ -172,7 +172,16 @@ console.log("\nCAS LIMITES");
   const seul = [A("a", "ETF Monde", 10_000)];
   const out = optimizePlan(seul, new Map([["a", An({})]]), P({}), 500);
   check("une seule ligne → plan valide", out.lines.length === 1 && out.lines[0]!.amount === 500);
-  check("et concentration signalée", out.hhi >= 0.99 && out.warnings.length > 0, `HHI ${out.hhi.toFixed(2)}`);
+  check(
+    "un ETF Monde seul n'est pas une concentration",
+    !out.warnings.some((w) => w.startsWith("Concentration")),
+  );
+  const us = optimizePlan([A("s", "ETF S&P 500", 10_000)], new Map([["s", An({})]]), P({ riskProfile: "offensif" }), 500);
+  check(
+    "un fonds d'une seule zone l'est",
+    us.warnings.some((w) => w.startsWith("Concentration")),
+    us.warnings.join(" | ") || "aucun message",
+  );
 
   check("Herfindahl : deux lignes égales", Math.abs(herfindahl([{ amount: 50 }, { amount: 50 }]) - 0.5) < 0.01);
 }
@@ -216,15 +225,18 @@ console.log("\nPOCHE DÉFENSIVE");
 
   const status = defensiveGap(portfolio, profile, analyses);
   check(
-    "poche défensive déjà couverte détectée",
-    status.covered,
-    `${Math.round(status.current)} € pour ${Math.round(status.target)} € visés`,
+    "le matelas (livrets) ne compte pas dans la poche sécurisée",
+    Math.round(status.current) === 176,
+    `${Math.round(status.current)} € comptés`,
   );
 
   const out = optimizePlan(portfolio, analyses, profile, 500);
   const avAmount = out.lines.find((l) => l.assetId === "av")?.amount ?? 0;
-  check("aucun versement sur le support sécurisé", avAmount === 0, `${avAmount} €`);
-  check("le message l'explique", (out.warnings[0] ?? "").includes("sécurisée"));
+  check("part sécurisée négligeable → aucun versement dessus", avAmount === 0, `${avAmount} €`);
+  check(
+    "et aucun message trompeur sur la poche sécurisée",
+    ![...out.warnings, ...out.violations.map((v) => v.message)].some((m) => m.includes("sécuris")),
+  );
 
   const em = out.lines.find((l) => l.assetId === "m");
   check(
@@ -400,3 +412,98 @@ console.log("\nRÉFÉRENTIEL GÉOGRAPHIQUE UNIQUE");
     [...manquantes, ...surnumeraires].join(", ") || "identiques",
   );
 }
+
+console.log("\nNOMS FRANÇAIS ET ACTIONS EN DIRECT");
+{
+  const em = { ...A("m", "Amundi PEA Emergents ESG", 3_000), } as Asset;
+  check("« Emergents » sans accent reconnu", (regionSplit(em)["Émergents"] ?? 0) === 1);
+  check("« Émergents » accentué reconnu", (regionSplit(A("m2", "Amundi PEA Émergents", 1))["Émergents"] ?? 0) === 1);
+  const stock = { ...A("al", "Air Liquide", 2_000), data: { name: "Air Liquide", envelope: "PEA", quantity: 1, currentPrice: 2_000 } } as unknown as Asset;
+  check("action en direct dans un PEA → Europe", (regionSplit(stock)["Europe"] ?? 0) === 1);
+
+  // Un ETF émergent n'est plus pris pour un doublon du World.
+  const portfolio = [A("w", "Amundi PEA MSCI World", 12_000), A("m", "Amundi PEA Emergents ESG", 300)];
+  const analyses = new Map<string, Analysis>(portfolio.map((a) => [a.id, An({ volatility: 15 })]));
+  const out = optimizePlan(portfolio, analyses, P({ riskProfile: "dynamique", age: 33 }), 500);
+  check(
+    "émergents en retard → financés",
+    (out.lines.find((l) => l.assetId === "m")?.amount ?? 0) > 0,
+    out.lines.map((l) => `${l.label} ${l.amount} €`).join(" / "),
+  );
+  check("et jamais écartés comme doublon", !out.violations.some((v) => v.code === "single_vehicle"));
+}
+
+console.log("\nÉCARTS AVEC UN OBJECTIF À MOINS DE 100 % D'ACTIONS");
+{
+  const portfolio = [A("w", "ETF MSCI World", 10_000), A("e", "ETF Stoxx Europe 600", 3_000), A("m", "ETF MSCI Émergent", 400)];
+  const analyses = new Map<string, Analysis>(portfolio.map((a) => [a.id, An({ volatility: 15 })]));
+  const goal = { id: "g", kind: "patrimoine", label: "x", amount: 100_000, horizon: 8, dca: 500 } as Goal;
+  const out = optimizePlan(portfolio, analyses, P({ riskProfile: "dynamique", age: 33 }), 500, { goal });
+  const m = out.lines.find((l) => l.assetId === "m");
+  check("la zone en retard garde un écart positif", (m?.gap ?? 0) > 0, `${(m?.gap ?? 0).toFixed(1)} pt`);
+  check("et reçoit le versement", (m?.amount ?? 0) > 0);
+}
+
+console.log("\nRÉÉQUILIBRAGE PAR LES FLUX");
+{
+  const portfolio = [A("w", "ETF MSCI World", 10_000), A("e", "ETF Stoxx Europe 600", 6_000), A("m", "ETF MSCI Émergent", 500)];
+  const analyses = new Map<string, Analysis>(portfolio.map((a) => [a.id, An({ volatility: 15 })]));
+  const out = optimizePlan(portfolio, analyses, P({ riskProfile: "dynamique", age: 33 }), 500);
+  const eu = out.lines.find((l) => l.assetId === "e");
+  check("la zone déjà en excès ne reçoit rien", !eu, eu ? `${eu.amount} €` : "0 €");
+  check("et la raison est donnée", out.violations.some((v) => v.code === "over_target"));
+  check("total exact", out.lines.reduce((s, l) => s + l.amount, 0) === 500);
+}
+
+console.log("\nOBJECTIF COURT : PART SÉCURISÉE");
+{
+  const av = { id: "av", type: "av", data: { name: "Assurance vie", fondsEurosAmount: 1_000 }, createdAt: "", updatedAt: "" } as unknown as Asset;
+  const livret = { id: "l", type: "livret", data: { name: "Livret A", amount: 20_000 }, createdAt: "", updatedAt: "" } as unknown as Asset;
+  const portfolio = [A("w", "ETF MSCI World", 15_000), av, livret];
+  const analyses = new Map<string, Analysis>([["w", An({ volatility: 15 })]]);
+  const goal = { id: "g", kind: "immo", label: "Apport", amount: 30_000, horizon: 3, dca: 600 } as Goal;
+  const out = optimizePlan(portfolio, analyses, P({ riskProfile: "dynamique", age: 33 }), 600, { goal });
+  const safe = out.lines.find((l) => l.assetId === "av")?.amount ?? 0;
+  check("horizon 3 ans → le fonds euros reçoit une part", safe >= 25, `${safe} €`);
+  check("le livret n'est jamais une destination", !out.lines.some((l) => l.assetId === "l"));
+  check("total exact", out.lines.reduce((s, l) => s + l.amount, 0) === 600);
+
+  const noSafe = optimizePlan([A("w", "ETF MSCI World", 15_000), livret], analyses, P({ riskProfile: "dynamique", age: 33 }), 600, { goal });
+  check(
+    "sans support sécurisé, tout va en actions et c'est dit",
+    noSafe.lines.reduce((s, l) => s + l.amount, 0) === 600 &&
+      [...noSafe.warnings, ...noSafe.violations.map((v) => v.message)].some((m) => m.includes("sécurisé")),
+  );
+}
+
+console.log("\nOBJECTIF D'ENVELOPPE");
+{
+  const avUc = { id: "uc", type: "av", data: { name: "AV unités de compte", ucAmount: 8_000, fondsEurosAmount: 0 }, createdAt: "", updatedAt: "" } as unknown as Asset;
+  const portfolio = [A("w", "ETF MSCI World", 10_000), A("m", "ETF MSCI Émergent", 300), avUc];
+  const analyses = new Map<string, Analysis>(portfolio.map((a) => [a.id, An({ volatility: 15 })]));
+  const goal = { id: "g", kind: "enveloppe", label: "PEA plein", amount: 150_000, horizon: 12, dca: 500, scope: "pea" } as Goal;
+  const out = optimizePlan(portfolio, analyses, P({ riskProfile: "dynamique", age: 33 }), 500, { goal });
+  check("seules les lignes de l'enveloppe sont financées", out.lines.every((l) => l.assetId !== "uc") && out.lines.length > 0);
+}
+
+console.log("\nACTIONS EN DIRECT ET CRYPTO HORS DU VERSEMENT AUTOMATIQUE");
+{
+  const carmat = { id: "c", type: "pea", data: { name: "Carmat", envelope: "PEA", quantity: 100, currentPrice: 3 }, createdAt: "", updatedAt: "" } as unknown as Asset;
+  const airLiquide = { id: "al", type: "pea", data: { name: "Air Liquide", ticker: "AI.PA", envelope: "CTO", quantity: 20, currentPrice: 170 }, createdAt: "", updatedAt: "" } as unknown as Asset;
+  const btc = { id: "b", type: "crypto", data: { name: "Bitcoin", quantity: 0.1, prixUnitaire: 80_000 }, createdAt: "", updatedAt: "" } as unknown as Asset;
+  const portfolio = [A("w", "ETF MSCI World", 10_000), A("m", "ETF MSCI Émergent", 1_000), carmat, airLiquide, btc];
+  const analyses = new Map<string, Analysis>(portfolio.map((a) => [a.id, An({ volatility: 15 })]));
+  const profile = P({ riskProfile: "dynamique", age: 33 });
+  const out = optimizePlan(portfolio, analyses, profile, 500);
+  check(
+    "ni action en direct ni crypto financées d'office",
+    !out.lines.some((l) => ["c", "al", "b"].includes(l.assetId)),
+    out.lines.map((l) => `${l.label} ${l.amount} €`).join(" / "),
+  );
+  const forced = optimizePlan(portfolio, analyses, profile, 500, { included: ["al"] });
+  check("ajoutée à la main, l'action entre au plan", forced.lines.some((l) => l.assetId === "al"));
+  check("une crypto n'entre pas dans la cible géographique", (aggregateExposures([btc]).total ?? 0) === 0);
+}
+
+console.log(failures ? `\n${failures} test(s) en échec` : "\nTous les tests passent");
+if (failures) process.exit(1);
